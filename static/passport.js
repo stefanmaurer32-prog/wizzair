@@ -29,7 +29,75 @@
     }
 
     function error(e) {
-        if (e) alert(e.message);
+        if (e) alert(e.message || String(e));
+    }
+
+    // QR-CODE FÜR FLYHOPGO.COM
+
+    const awardQR = [
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000011111110001110001011111110000",
+        "000010000010000111010010000010000",
+        "000010111010110100101010111010000",
+        "000010111010110111100010111010000",
+        "000010111010110111000010111010000",
+        "000010000010101111111010000010000",
+        "000011111110101010101011111110000",
+        "000000000000111010101000000000000",
+        "000010111110000101100011111000000",
+        "000010111100100001001001000100000",
+        "000000111110011110111100110110000",
+        "000011011000010000101011000010000",
+        "000011110111100011010110101110000",
+        "000011101100110001001101010100000",
+        "000010111010100111110001110110000",
+        "000010110001011100110111100010000",
+        "000010010010110100011111101000000",
+        "000000000000111011001000110000000",
+        "000011111110011001101010101110000",
+        "000010000010101011001000110110000",
+        "000010111010110010111111101110000",
+        "000010111010110000001110111110000",
+        "000010111010110110001000011010000",
+        "000010000010011100111001110010000",
+        "000011111110101100000011111110000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000"
+    ];
+
+    function drawAwardQR(ctx, x, y, scale) {
+        ctx.save();
+
+        ctx.fillStyle = '#ffffff';
+
+        ctx.fillRect(
+            x,
+            y,
+            awardQR.length * scale,
+            awardQR.length * scale
+        );
+
+        ctx.fillStyle = '#000000';
+
+        awardQR.forEach((row, j) => {
+            [...row].forEach((v, i) => {
+                if (v === '1') {
+                    ctx.fillRect(
+                        x + i * scale,
+                        y + j * scale,
+                        scale,
+                        scale
+                    );
+                }
+            });
+        });
+
+        ctx.restore();
     }
 
     // AUTOMATISCHE ZWISCHENSPEICHERUNG
@@ -39,6 +107,8 @@
     }
 
     function saveDraft(form) {
+        if (form.dataset.saving) return;
+
         try {
             const data = Object.fromEntries(
                 new FormData(form)
@@ -49,7 +119,10 @@
                 JSON.stringify(data)
             );
         } catch (e) {
-            console.warn('Entwurf konnte nicht gespeichert werden.', e);
+            console.warn(
+                'Entwurf konnte nicht gespeichert werden.',
+                e
+            );
         }
     }
 
@@ -69,13 +142,18 @@
                 }
             }
         } catch (e) {
-            console.warn('Entwurf konnte nicht geladen werden.', e);
+            console.warn(
+                'Entwurf konnte nicht geladen werden.',
+                e
+            );
         }
     }
 
     function clearDraft(form) {
         try {
-            localStorage.removeItem(form.dataset.draftKey);
+            localStorage.removeItem(
+                form.dataset.draftKey
+            );
         } catch (e) {}
     }
 
@@ -97,6 +175,7 @@
 
     async function setupAirportDropdowns(form) {
         const list = document.createElement('datalist');
+
         list.id = 'passportAirports';
 
         form.append(list);
@@ -153,6 +232,8 @@
         const country = form.elements.country;
 
         function fill() {
+            if (form.dataset.saving) return;
+
             const city = dest.value.trim();
 
             let value = nation.get(city.toLowerCase());
@@ -188,6 +269,7 @@
         const minutes = form.elements.minutes;
 
         const status = document.createElement('p');
+
         status.setAttribute('role', 'status');
 
         form.insertBefore(status, form.lastElementChild);
@@ -208,6 +290,7 @@
         async function calculate() {
             const from = a.value.trim();
             const to = b.value.trim();
+
             const key = JSON.stringify([from, to]);
 
             if (
@@ -225,7 +308,8 @@
             manualKm = false;
             manualMinutes = false;
 
-            status.textContent = 'Flugdaten werden berechnet …';
+            status.textContent =
+                'Flugdaten werden berechnet …';
 
             const valid = () =>
                 id === revision &&
@@ -252,7 +336,9 @@
                 distance = Math.round(
                     6371 * 2 *
                     Math.asin(
-                        Math.sqrt(Math.min(1, Math.max(0, h)))
+                        Math.sqrt(
+                            Math.min(1, Math.max(0, h))
+                        )
                     )
                 );
 
@@ -352,12 +438,52 @@
         });
     }
 
+    // PASSSTATISTIK BERECHNEN
+
+    function getStats() {
+        const countries = [
+            ...new Set(
+                flights
+                    .map(f =>
+                        String(f.country || '')
+                            .trim()
+                            .toLowerCase()
+                    )
+                    .filter(Boolean)
+            )
+        ].sort((a, b) => a.localeCompare(b));
+
+        const sum = key => flights.reduce(
+            (total, f) => total + Number(f[key] || 0),
+            0
+        );
+
+        return {
+            flights: flights.length,
+            countries: countries,
+            countryCount: countries.length,
+            km: sum('km'),
+            hours: sum('minutes') / 60,
+            savings: sum('regular') - sum('cost')
+        };
+    }
+
     // PASSPORT UND LOGIN
 
+    let renderRevision = 0;
+
     async function render() {
-        user = (await db.auth.getUser()).data.user;
+        const currentRender = ++renderRevision;
+
+        const auth = await db.auth.getUser();
+
+        if (currentRender !== renderRevision) return;
+
+        user = auth.data.user;
 
         if (!user) {
+            flights = [];
+
             root.innerHTML = `
                 <h2>FlyHopGo Passport</h2>
 
@@ -406,13 +532,15 @@
             f.onsubmit = async e => {
                 e.preventDefault();
 
-                error(
-                    (await db.auth.signInWithPassword(
-                        Object.fromEntries(new FormData(f))
-                    )).error
+                const result = await db.auth.signInWithPassword(
+                    Object.fromEntries(new FormData(f))
                 );
 
-                render();
+                if (result.error) {
+                    error(result.error);
+                } else {
+                    render();
+                }
             };
 
             root.querySelector('#register').onclick =
@@ -433,13 +561,17 @@
             return;
         }
 
+        const userId = user.id;
+
         // GESPEICHERTE FLÜGE LADEN
 
         const r = await db
             .from('passport_flights')
             .select('*')
-            .eq('user_id', user.id)
+            .eq('user_id', userId)
             .order('date', { ascending: false });
+
+        if (currentRender !== renderRevision) return;
 
         if (r.error) {
             root.textContent = r.error.message;
@@ -448,20 +580,7 @@
 
         flights = r.data || [];
 
-        const countries = [
-            ...new Set(
-                flights
-                    .map(f => String(f.country || '')
-                        .trim()
-                        .toLowerCase())
-                    .filter(Boolean)
-            )
-        ].sort((a, b) => a.localeCompare(b));
-
-        const sum = k => flights.reduce(
-            (a, f) => a + Number(f[k] || 0),
-            0
-        );
+        const stats = getStats();
 
         // PASSPORT ANZEIGEN
 
@@ -471,28 +590,42 @@
                 ${E(user.user_metadata?.full_name || user.email)}
             </h2>
 
-            <button id="logout">Abmelden</button>
+            <button id="logout">
+                Abmelden
+            </button>
 
             <div class="grid">
 
-                <p>✈ ${flights.length} Flüge</p>
+                <p>✈ ${stats.flights} Flüge</p>
 
-                <p>🌍 ${countries.length} Länder</p>
+                <p>🌍 ${stats.countryCount} Länder</p>
 
-                <p>${sum('km').toLocaleString('de-CH')} km</p>
+                <p>
+                    ${stats.km.toLocaleString('de-CH')} km
+                </p>
 
-                <p>${(sum('minutes') / 60).toFixed(1)} h</p>
+                <p>
+                    ${stats.hours.toFixed(1)} h
+                </p>
 
             </div>
 
+            <button
+                type="button"
+                id="sharePassport"
+                style="margin:10px 0;"
+            >
+                📤 Meinen Passport teilen
+            </button>
+
             <p>
                 Vergleichspreis minus Flugkosten (ohne Abo):
-                € ${(sum('regular') - sum('cost')).toFixed(2)}
+                € ${stats.savings.toFixed(2)}
             </p>
 
             <h3>Länderstempel</h3>
 
-            ${countries.map(c => `
+            ${stats.countries.map(c => `
                 <span class="tag">
                     🌍 ${E(formatCountry(c))}
                 </span>
@@ -603,13 +736,18 @@
 
         const form = root.querySelector('#addFlight');
 
-        // GESPEICHERTE FORMULAREINGABEN WIEDERHERSTELLEN
+        // ENTWURF WIEDERHERSTELLEN
 
         setupDraft(form);
 
         setupFlightCalculation(form);
 
         setupAirportDropdowns(form).catch(() => {});
+
+        // KOMPLETTEN PASSPORT TEILEN
+
+        root.querySelector('#sharePassport').onclick =
+            () => sharePassport(stats).catch(error);
 
         // EINGABEN ZURÜCKSETZEN
 
@@ -625,9 +763,13 @@
         root.querySelector('#logout').onclick = async () => {
             saveDraft(form);
 
-            await db.auth.signOut();
+            const result = await db.auth.signOut();
 
-            render();
+            if (result.error) {
+                error(result.error);
+            } else {
+                render();
+            }
         };
 
         // FLUG SPEICHERN
@@ -653,7 +795,6 @@
             }
 
             const saveButton = form.querySelector('#saveFlight');
-            const resetButton = form.querySelector('#resetFlight');
 
             saveDraft(form);
 
@@ -663,36 +804,31 @@
                 'input, button'
             )];
 
-            fields.forEach(field => field.disabled = true);
+            fields.forEach(field => {
+                field.disabled = true;
+            });
 
-            saveButton.textContent = 'Wird gespeichert …';
+            saveButton.textContent =
+                'Wird gespeichert …';
 
             try {
                 const r = await db
                     .from('passport_flights')
                     .insert({
                         ...f,
-                        user_id: user.id
+                        user_id: userId
                     });
 
                 if (r.error) {
                     throw r.error;
                 }
 
-                // Entwurf erst nach erfolgreicher Speicherung löschen
-
-                clearDraft(form);
-
-                form.reset();
-
-                await render();
-
             } catch (e) {
                 error(e);
 
-                // Bei Fehler bleiben die Eingaben erhalten
-
-                fields.forEach(field => field.disabled = false);
+                fields.forEach(field => {
+                    field.disabled = false;
+                });
 
                 saveButton.textContent =
                     'Absolvierten Flug speichern';
@@ -700,7 +836,17 @@
                 delete form.dataset.saving;
 
                 saveDraft(form);
+
+                return;
             }
+
+            // Entwurf erst nach erfolgreicher Speicherung löschen
+
+            clearDraft(form);
+
+            form.reset();
+
+            await render();
         };
 
         // FLUG LÖSCHEN
@@ -712,7 +858,7 @@
                         .from('passport_flights')
                         .delete()
                         .eq('id', b.dataset.delete)
-                        .eq('user_id', user.id);
+                        .eq('user_id', userId);
 
                     if (r.error) {
                         error(r.error);
@@ -737,12 +883,12 @@
         // AUSZEICHNUNGEN MIT QR-CODE
 
         for (const [name, ok] of [
-            ['First Flight', flights.length >= 1],
-            ['Explorer', countries.length >= 5],
-            ['Adventurer', countries.length >= 10],
-            ['Frequent Flyer', flights.length >= 25],
-            ['Flight Master', flights.length >= 50],
-            ['Legend', flights.length >= 100]
+            ['First Flight', stats.flights >= 1],
+            ['Explorer', stats.countryCount >= 5],
+            ['Adventurer', stats.countryCount >= 10],
+            ['Frequent Flyer', stats.flights >= 25],
+            ['Flight Master', stats.flights >= 50],
+            ['Legend', stats.flights >= 100]
         ]) {
             const b = document.createElement('button');
 
@@ -753,7 +899,7 @@
 
             b.disabled = !ok;
 
-            b.onclick = () => share(name);
+            b.onclick = () => share(name).catch(error);
 
             const item = document.createElement('div');
 
@@ -809,7 +955,12 @@
 
         a.href = URL.createObjectURL(blob);
         a.download = name;
+
+        document.body.append(a);
+
         a.click();
+
+        a.remove();
 
         setTimeout(
             () => URL.revokeObjectURL(a.href),
@@ -817,122 +968,20 @@
         );
     }
 
-    // INTEGRIERTER QR-CODE
+    // BILD TEILEN ODER HERUNTERLADEN
 
-    const awardQR = [
-        "000000000000000000000000000000000",
-        "000000000000000000000000000000000",
-        "000000000000000000000000000000000",
-        "000000000000000000000000000000000",
-        "000011111110001110001011111110000",
-        "000010000010000111010010000010000",
-        "000010111010110100101010111010000",
-        "000010111010110111100010111010000",
-        "000010111010110111000010111010000",
-        "000010000010101111111010000010000",
-        "000011111110101010101011111110000",
-        "000000000000111010101000000000000",
-        "000010111110000101100011111000000",
-        "000010111100100001001001000100000",
-        "000000111110011110111100110110000",
-        "000011011000010000101011000010000",
-        "000011110111100011010110101110000",
-        "000011101100110001001101010100000",
-        "000010111010100111110001110110000",
-        "000010110001011100110111100010000",
-        "000010010010110100011111101000000",
-        "000000000000111011001000110000000",
-        "000011111110011001101010101110000",
-        "000010000010101011001000110110000",
-        "000010111010110010111111101110000",
-        "000010111010110000001110111110000",
-        "000010111010110110001000011010000",
-        "000010000010011100111001110010000",
-        "000011111110101100000011111110000",
-        "000000000000000000000000000000000",
-        "000000000000000000000000000000000",
-        "000000000000000000000000000000000",
-        "000000000000000000000000000000000"
-    ];
-
-    // QR-CODE ZEICHNEN
-
-    function drawAwardQR(ctx, x, y, scale) {
-        ctx.save();
-
-        ctx.fillStyle = '#ffffff';
-
-        ctx.fillRect(
-            x,
-            y,
-            awardQR.length * scale,
-            awardQR.length * scale
+    async function shareImage(canvas, filename, title) {
+        const blob = await new Promise(resolve =>
+            canvas.toBlob(resolve, 'image/png')
         );
 
-        ctx.fillStyle = '#000000';
-
-        awardQR.forEach((row, j) => {
-            [...row].forEach((v, i) => {
-                if (v === '1') {
-                    ctx.fillRect(
-                        x + i * scale,
-                        y + j * scale,
-                        scale,
-                        scale
-                    );
-                }
-            });
-        });
-
-        ctx.restore();
-    }
-
-    // AUSZEICHNUNG ALS PNG MIT QR-CODE
-
-    async function share(name) {
-        const c = document.createElement('canvas');
-
-        c.width = 1080;
-        c.height = 1080;
-
-        const x = c.getContext('2d');
-
-        x.fillStyle = '#261432';
-        x.fillRect(0, 0, 1080, 1080);
-
-        x.strokeStyle = '#eec47a';
-        x.lineWidth = 8;
-        x.strokeRect(40, 40, 1000, 1000);
-
-        x.textAlign = 'center';
-        x.fillStyle = '#eec47a';
-
-        x.font = 'bold 55px sans-serif';
-        x.fillText('FLYHOPGO PASSPORT', 540, 180);
-
-        x.font = '150px sans-serif';
-        x.fillText('🏆', 540, 390);
-
-        x.font = 'bold 65px sans-serif';
-        x.fillText(name, 540, 510);
-
-        x.font = '38px sans-serif';
-        x.fillText('Achievement unlocked', 540, 590);
-
-        drawAwardQR(
-            x,
-            540 - Math.floor(awardQR.length * 8 / 2),
-            630,
-            8
-        );
-
-        x.fillText('flyhopgo.com', 540, 970);
-
-        const blob = await new Promise(r => c.toBlob(r));
+        if (!blob) {
+            throw new Error('Bild konnte nicht erstellt werden.');
+        }
 
         const file = new File(
             [blob],
-            'flyhopgo-award.png',
+            filename,
             { type: 'image/png' }
         );
 
@@ -940,7 +989,7 @@
             try {
                 await navigator.share({
                     files: [file],
-                    title: name
+                    title: title
                 });
 
                 return;
@@ -950,26 +999,308 @@
             }
         }
 
-        download(blob, file.name);
+        download(blob, filename);
+    }
+
+    // KOMPLETTEN PASSPORT ALS BILD ERSTELLEN
+
+    async function sharePassport(stats) {
+        const c = document.createElement('canvas');
+
+        c.width = 1080;
+        c.height = 1080;
+
+        const x = c.getContext('2d');
+
+        // Hintergrund mit Farbverlauf
+
+        const gradient = x.createLinearGradient(
+            0, 0, 1080, 1080
+        );
+
+        gradient.addColorStop(0, '#170d24');
+        gradient.addColorStop(0.5, '#39204d');
+        gradient.addColorStop(1, '#261432');
+
+        x.fillStyle = gradient;
+        x.fillRect(0, 0, 1080, 1080);
+
+        // Goldener Rahmen
+
+        x.strokeStyle = '#eec47a';
+        x.lineWidth = 5;
+        x.strokeRect(30, 30, 1020, 1020);
+
+        x.strokeStyle = '#8d7045';
+        x.lineWidth = 1;
+        x.strokeRect(44, 44, 992, 992);
+
+        x.textAlign = 'center';
+
+        // FlyHopGo Titel
+
+        x.fillStyle = '#eec47a';
+        x.font = 'bold 64px sans-serif';
+        x.fillText('FLYHOPGO', 540, 120);
+
+        x.font = 'bold 34px sans-serif';
+        x.fillText('MY TRAVEL PASSPORT', 540, 177);
+
+        // Dekorative Trennlinie
+
+        x.strokeStyle = '#eec47a';
+        x.lineWidth = 2;
+
+        x.beginPath();
+        x.moveTo(220, 210);
+        x.lineTo(860, 210);
+        x.stroke();
+
+        // Statistik-Karten
+
+        function statCard(px, py, value, label, symbol) {
+            const w = 430;
+            const h = 210;
+
+            x.fillStyle = '#442b58';
+            x.fillRect(px, py, w, h);
+
+            x.strokeStyle = '#b48e57';
+            x.lineWidth = 2;
+            x.strokeRect(px, py, w, h);
+
+            const center = px + w / 2;
+
+            x.textAlign = 'center';
+
+            // Symbol
+
+            x.fillStyle = '#eec47a';
+            x.font = '42px sans-serif';
+
+            x.fillText(
+                symbol,
+                center,
+                py + 52
+            );
+
+            // Statistikwert
+
+            x.fillStyle = '#ffffff';
+            x.font = 'bold 64px sans-serif';
+
+            x.fillText(
+                String(value),
+                center,
+                py + 132,
+                w - 30
+            );
+
+            // Beschriftung
+
+            x.fillStyle = '#eec47a';
+            x.font = '28px sans-serif';
+
+            x.fillText(
+                label,
+                center,
+                py + 180
+            );
+        }
+
+        // Anzahl Flüge
+
+        statCard(
+            90,
+            245,
+            stats.flights,
+            'FLÜGE',
+            '✈'
+        );
+
+        // Besuchte Länder
+
+        statCard(
+            560,
+            245,
+            stats.countryCount,
+            'LÄNDER',
+            '🌍'
+        );
+
+        // Flugkilometer
+
+        statCard(
+            90,
+            485,
+            stats.km.toLocaleString('de-CH'),
+            'KILOMETER',
+            '↗'
+        );
+
+        // Flugstunden
+
+        statCard(
+            560,
+            485,
+            stats.hours.toFixed(1),
+            'FLUGSTUNDEN',
+            '◷'
+        );
+
+        // Slogan
+
+        x.fillStyle = '#eec47a';
+        x.font = 'italic 29px sans-serif';
+
+        x.fillText(
+            'Collect countries. Create memories.',
+            540,
+            750
+        );
+
+        // QR-Code
+
+        const qrScale = 6;
+        const qrSize = awardQR.length * qrScale;
+
+        drawAwardQR(
+            x,
+            540 - qrSize / 2,
+            775,
+            qrScale
+        );
+
+        // Website
+
+        x.fillStyle = '#eec47a';
+        x.font = 'bold 29px sans-serif';
+
+        x.fillText(
+            'flyhopgo.com',
+            540,
+            1015
+        );
+
+        // Bild teilen
+
+        await shareImage(
+            c,
+            'flyhopgo-my-passport.png',
+            'Mein FlyHopGo Passport'
+        );
+    }
+
+    // EINZELNE AUSZEICHNUNG ALS BILD TEILEN
+
+    async function share(name) {
+        const c = document.createElement('canvas');
+
+        c.width = 1080;
+        c.height = 1080;
+
+        const x = c.getContext('2d');
+
+        // Hintergrund
+
+        x.fillStyle = '#261432';
+        x.fillRect(0, 0, 1080, 1080);
+
+        // Goldener Rahmen
+
+        x.strokeStyle = '#eec47a';
+        x.lineWidth = 8;
+        x.strokeRect(40, 40, 1000, 1000);
+
+        x.textAlign = 'center';
+        x.fillStyle = '#eec47a';
+
+        // Titel
+
+        x.font = 'bold 55px sans-serif';
+
+        x.fillText(
+            'FLYHOPGO PASSPORT',
+            540,
+            180
+        );
+
+        // Pokal
+
+        x.font = '150px sans-serif';
+        x.fillText('🏆', 540, 390);
+
+        // Auszeichnung
+
+        x.font = 'bold 65px sans-serif';
+
+        x.fillText(
+            name,
+            540,
+            510,
+            900
+        );
+
+        x.font = '38px sans-serif';
+
+        x.fillText(
+            'Achievement unlocked',
+            540,
+            590
+        );
+
+        // QR-Code
+
+        drawAwardQR(
+            x,
+            540 - Math.floor(awardQR.length * 8 / 2),
+            630,
+            8
+        );
+
+        // Website
+
+        x.fillText(
+            'flyhopgo.com',
+            540,
+            970
+        );
+
+        await shareImage(
+            c,
+            'flyhopgo-award-' +
+                name.toLowerCase().replace(/\s+/g, '-') +
+                '.png',
+            name
+        );
     }
 
     // PASSPORT STARTEN
 
     await render();
 
-    db.auth.onAuthStateChange((event) => {
+    db.auth.onAuthStateChange((event, session) => {
+        const nextUserId = session?.user?.id || null;
+        const currentUserId = user?.id || null;
+
         if (
-            event === 'SIGNED_IN' ||
             event === 'SIGNED_OUT' ||
-            event === 'USER_UPDATED'
+            event === 'USER_UPDATED' ||
+            (
+                event === 'SIGNED_IN' &&
+                nextUserId !== currentUserId
+            )
         ) {
             setTimeout(render, 0);
         }
     });
 
 })().catch(e => {
-    document.getElementById('passportApp').textContent =
-        e.message;
+    const root = document.getElementById('passportApp');
+
+    if (root) {
+        root.textContent = e.message;
+    }
 });
 
 
@@ -999,10 +1330,21 @@ fetch('/api/config')
 
         if (!links.length) return;
 
+        const main = document.querySelector('main');
+
+        if (!main) return;
+
+        if (document.getElementById('passportPartners')) {
+            return;
+        }
+
         const panel = document.createElement('section');
+
+        panel.id = 'passportPartners';
         panel.className = 'panel';
 
         const h = document.createElement('h2');
+
         h.textContent = 'Reise-Partnerangebote';
 
         panel.append(h);
@@ -1029,5 +1371,8 @@ fetch('/api/config')
 
         panel.append(p);
 
-        document.querySelector('main').append(panel);
+        main.append(panel);
+
+    }).catch(e => {
+        console.warn('Partnerangebote nicht verfügbar.', e);
     });
