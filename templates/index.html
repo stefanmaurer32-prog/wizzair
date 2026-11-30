@@ -533,7 +533,7 @@ footer{
    <div class="cal-field"><label id="calFromLabel" for="calFrom">Abflug</label><select id="calFrom"></select></div>
    <div class="cal-field"><label id="calToLabel" for="calTo">Ziel</label><select id="calTo"></select></div>
    <div class="cal-field"><label id="calStopsLabel" for="calStops">Max. Zwischenstopps</label><select id="calStops"><option value="0">Direkt</option><option value="1">Max. 1</option><option value="2">Max. 2</option></select></div>
-   <div class="cal-field"><label id="calMonthLabel" for="calendarMonth">Monat</label><input type="month" id="calendarMonth"></div>
+   <div class="cal-field"><label id="calMonthLabel" for="calendarMonth">Monat</label><select id="calendarMonth"></select></div>
    <button type="button" id="calSearch">Flüge suchen</button>
   </div>
   <p id="calStatus" class="hint" role="status"></p>
@@ -1714,7 +1714,19 @@ for(const id of ["flightSort","flightOrder","radarDate"]) $(id).addEventListener
 // Independent flight calendar; no changes to Passport.
 let calData=null, calDay='', calLimit=40;
 const calT=(de,en)=>document.documentElement.lang.toLowerCase().startsWith('en')?en:de;
+function calMonths(){
+ const el=$('calendarMonth'), old=el.value, now=new Date();
+ const fmt=new Intl.DateTimeFormat(calT('de-CH','en-GB'),{month:'long',year:'numeric'});
+ el.replaceChildren();
+ for(let i=0;i<2;i++){
+  const d=new Date(now.getFullYear(),now.getMonth()+i,1);
+  const value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  el.add(new Option(fmt.format(d),value));
+ }
+ if([...el.options].some(o=>o.value===old))el.value=old;
+}
 function calLabels(){
+ calMonths();
  for(const [i,de,en] of [[0,'Direkt','Direct'],[1,'Max. 1','Max. 1'],[2,'Max. 2','Max. 2']]) $('calStops').options[i].textContent=calT(de,en);
  $('calIntro').textContent=calT('Flugplanübersicht. Keine garantierten AYCF-Sitzplätze.','Flight schedule. No guaranteed AYCF seats.');
  for(const [id,de,en] of [['calFromLabel','Abflug','Departure'],['calToLabel','Ziel','Destination'],['calStopsLabel','Max. Zwischenstopps','Max. stops'],['calMonthLabel','Monat','Month'],['calSearch','Flüge suchen','Search flights']]) $(id).textContent=calT(de,en);
@@ -1775,7 +1787,6 @@ $('calSearch').onclick=async()=>{
 for(const id of ['calFrom','calTo','calStops'])$(id).onchange=calReset;
 $('calendarMonth').onchange=()=>{calDay='';calRender();};
 new MutationObserver(()=>{calLabels();calRender();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-const calNow=new Date();$('calendarMonth').value=calNow.getFullYear()+'-'+String(calNow.getMonth()+1).padStart(2,'0');
 calLabels();calOptions();calRender();
 /* KARTE */
 
