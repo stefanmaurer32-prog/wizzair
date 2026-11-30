@@ -223,6 +223,23 @@ footer{
  .panel,.result{padding:14px}
  main{padding:12px}
 }
+
+/* Flight Calendar */
+.calendar-panel{min-width:0}
+.cal-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-items:end}
+.cal-field{min-width:0;display:flex;flex-direction:column;gap:6px}
+.cal-field label{margin:0;font-size:14px}
+.cal-field select,.cal-field input{width:100%;min-width:0;max-width:100%;height:48px}
+#calSearch{grid-column:1/-1;width:100%;margin-top:4px}
+.cal-month-title{text-align:center;margin:24px 0 12px;text-transform:capitalize}
+.cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-days>strong{text-align:center;font-size:12px;color:var(--muted);padding:5px 0}
+.cal-days .cal-day{min-width:0;min-height:64px;padding:8px 2px;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px}
+.cal-day small{color:var(--muted);font-size:12px}
+.cal-day.has-flights small{color:var(--green)}
+.cal-days .cal-day[aria-pressed="true"]{border-color:var(--pink);background:#63304f;outline:2px solid var(--pink);outline-offset:-2px}
+#calResults{margin-top:18px}
+@media(max-width:540px){.calendar-panel{padding:12px}.cal-filters{grid-template-columns:minmax(0,1fr);gap:12px}.cal-days{gap:3px}.cal-days .cal-day{min-height:49px;font-size:12px}.cal-day small{font-size:10px}}
 </style>
 </head>
 
@@ -508,7 +525,23 @@ footer{
 
 </section>
 
-<section id="calendar" class="tab-panel" hidden><div class="panel"><h2>📅 Flight Calendar</h2><p id="calIntro"></p><div class="grid"><label>Language / Sprache<select id="calLang"><option value="de">Deutsch</option><option value="en">English</option></select></label><label id="calFromLabel">Abflug</label><select id="calFrom"></select><label id="calToLabel">Ziel</label><select id="calTo"></select><label id="calStopsLabel">Zwischenstopps</label><select id="calStops"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select><label id="calMonthLabel" for="calendarMonth">Monat</label><input type="month" id="calendarMonth"><button id="calSearch">Flüge suchen</button></div><p id="calStatus" role="status"></p><div id="calendarDays" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px"></div><div id="calResults"></div></div></section>
+<section id="calendar" class="tab-panel" hidden>
+ <div class="panel calendar-panel">
+  <h2>📅 Flight Calendar</h2>
+  <p class="hint" id="calIntro"></p>
+  <div class="cal-filters">
+   <div class="cal-field"><label id="calFromLabel" for="calFrom">Abflug</label><select id="calFrom"></select></div>
+   <div class="cal-field"><label id="calToLabel" for="calTo">Ziel</label><select id="calTo"></select></div>
+   <div class="cal-field"><label id="calStopsLabel" for="calStops">Max. Zwischenstopps</label><select id="calStops"><option value="0">Direkt</option><option value="1">Max. 1</option><option value="2">Max. 2</option></select></div>
+   <div class="cal-field"><label id="calMonthLabel" for="calendarMonth">Monat</label><input type="month" id="calendarMonth"></div>
+   <button type="button" id="calSearch">Flüge suchen</button>
+  </div>
+  <p id="calStatus" class="hint" role="status"></p>
+  <h3 id="calMonthTitle" class="cal-month-title"></h3>
+  <div id="calendarDays" class="cal-days"></div>
+  <div id="calResults"></div>
+ </div>
+</section>
 <section id="passport" class="tab-panel" hidden><div class="panel" id="passportApp">Passport wird geladen …</div></section>
 <!-- FAVORITEN -->
 
@@ -1680,8 +1713,9 @@ $("radarSearch").onclick = async () => {
 for(const id of ["flightSort","flightOrder","radarDate"]) $(id).addEventListener("change",()=>{flightLimit=40;if(lastFlights)renderConnections(lastFlights);});
 // Independent flight calendar; no changes to Passport.
 let calData=null, calDay='', calLimit=40;
-const calT=(de,en)=>$('calLang').value==='en'?en:de;
+const calT=(de,en)=>document.documentElement.lang.toLowerCase().startsWith('en')?en:de;
 function calLabels(){
+ for(const [i,de,en] of [[0,'Direkt','Direct'],[1,'Max. 1','Max. 1'],[2,'Max. 2','Max. 2']]) $('calStops').options[i].textContent=calT(de,en);
  $('calIntro').textContent=calT('Flugplanübersicht. Keine garantierten AYCF-Sitzplätze.','Flight schedule. No guaranteed AYCF seats.');
  for(const [id,de,en] of [['calFromLabel','Abflug','Departure'],['calToLabel','Ziel','Destination'],['calStopsLabel','Max. Zwischenstopps','Max. stops'],['calMonthLabel','Monat','Month'],['calSearch','Flüge suchen','Search flights']]) $(id).textContent=calT(de,en);
 }
@@ -1699,14 +1733,16 @@ function calRender(){
  const month=$('calendarMonth').value, root=$('calendarDays');root.replaceChildren();
  if(!/^\d{4}-\d{2}$/.test(month))return;
  const [y,m]=month.split('-').map(Number), counts=new Map();
+ $('calMonthTitle').textContent=new Intl.DateTimeFormat(calT('de-CH','en-GB'),{month:'long',year:'numeric'}).format(new Date(y,m-1,1));
  for(const c of calData?.connections||[]){const d=calDate(c);counts.set(d,(counts.get(d)||0)+1);}
  for(const name of calT(['Mo','Di','Mi','Do','Fr','Sa','So'],['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])){const e=document.createElement('strong');e.textContent=name;root.append(e);}
  for(let i=0;i<(new Date(y,m-1,1).getDay()+6)%7;i++)root.append(document.createElement('span'));
  for(let d=1;d<=new Date(y,m,0).getDate();d++){
   const date=month+'-'+String(d).padStart(2,'0'), btn=document.createElement('button');
-  btn.type='button';btn.style.cssText='min-width:0;padding:8px 2px;white-space:pre-line;font-size:12px';
-  btn.textContent=d+'\n'+(calData?(counts.get(date)||'—'):'—');btn.setAttribute('aria-pressed',String(date===calDay));
-  if(date===calDay)btn.style.outline='2px solid #e52ca5';
+  btn.type='button';btn.className='cal-day'+(counts.get(date)?' has-flights':'');
+  const day=document.createElement('span');day.textContent=d;
+  const count=document.createElement('small');count.textContent=calData?(counts.get(date)||'—'):'—';
+  btn.append(day,count);btn.setAttribute('aria-pressed',String(date===calDay));
   btn.onclick=()=>{calDay=date;calLimit=40;calRender();};root.append(btn);
  }
  const out=$('calResults');out.replaceChildren();if(!calDay||!calData)return;
@@ -1738,7 +1774,7 @@ $('calSearch').onclick=async()=>{
 };
 for(const id of ['calFrom','calTo','calStops'])$(id).onchange=calReset;
 $('calendarMonth').onchange=()=>{calDay='';calRender();};
-$('calLang').onchange=()=>{calLabels();calRender();};
+new MutationObserver(()=>{calLabels();calRender();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const calNow=new Date();$('calendarMonth').value=calNow.getFullYear()+'-'+String(calNow.getMonth()+1).padStart(2,'0');
 calLabels();calOptions();calRender();
 /* KARTE */
