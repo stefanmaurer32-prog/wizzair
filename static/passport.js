@@ -94,6 +94,7 @@
     }
 
     // Automatische Distanz und Flugzeit
+    // Ohne separaten Berechnungsbutton
 
     function setupFlightCalculation(form) {
         const a = form.elements.origin;
@@ -104,11 +105,6 @@
         const status = document.createElement('p');
         status.setAttribute('role', 'status');
 
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = 'Distanz und Flugzeit berechnen';
-
-        form.insertBefore(button, form.lastElementChild);
         form.insertBefore(status, form.lastElementChild);
 
         let revision = 0;
@@ -123,7 +119,7 @@
             () => manualMinutes = true
         );
 
-        async function calculate(force = false) {
+        async function calculate() {
             const from = a.value.trim();
             const to = b.value.trim();
             const key = JSON.stringify([from, to]);
@@ -134,7 +130,7 @@
                 from.toLowerCase() === to.toLowerCase()
             ) return;
 
-            if (!force && key === last) return;
+            if (key === last) return;
 
             last = key;
 
@@ -230,12 +226,12 @@
             status.textContent =
                 (
                     distance !== null
-                    ? 'Distanz: ungefähre Luftlinie zwischen den gefundenen Orten. '
-                    : 'Distanz nicht gefunden – bitte manuell eingeben. '
+                    ? 'Distanz: ungefähre Luftlinie. '
+                    : 'Distanz bitte manuell eingeben. '
                 ) +
                 (
                     scheduled
-                    ? 'Flugzeit: Richtwert aus verfügbaren Flugplänen.'
+                    ? 'Flugzeit: Richtwert aus Flugplänen.'
                     : duration !== null
                     ? 'Flugzeit: geschätzt.'
                     : 'Flugzeit bitte manuell eingeben.'
@@ -256,8 +252,6 @@
                 () => calculate()
             );
         }
-
-        button.onclick = () => calculate(true);
     }
 
     // Passport und Login
@@ -468,7 +462,7 @@
             </button>
         `;
 
-        // Dropdown und Flugberechnung aktivieren
+        // Dropdown und automatische Flugberechnung
 
         setupFlightCalculation(
             root.querySelector('#addFlight')
