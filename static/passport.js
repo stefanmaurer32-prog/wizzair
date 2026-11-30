@@ -1075,7 +1075,7 @@
                 if(next >= 0) { e.preventDefault(); tabs[next].click(); tabs[next].focus(); }
             };
         });
-        openPassportTab(activePassportTab);
+        openPassportTab(tabs.some(t=>t.dataset.passportTab===activePassportTab)?activePassportTab:"passport");
 
         const form = root.querySelector('#addFlight');
 
@@ -1089,6 +1089,7 @@
 
         setupAirportDropdowns(form).catch(() => {});
         setupV9(userId, stats, currentRender);
+        if(window.setupPassportV12) window.setupPassportV12({root,db,user,flights,openTab:openPassportTab,shareImage,drawAwardQR});
 
         // ==========================================
         // MONATLICHE PASSSTATISTIK
