@@ -677,7 +677,7 @@
             flights = [];
 
             root.innerHTML = `
-                <h2>FlyHopGo Passport</h2>
+                <h2>Mein Konto</h2>
 
                 <button id="googleLogin">
                     Mit Google anmelden
@@ -806,13 +806,7 @@
 
         root.innerHTML = `
 
-            <h2>
-                📘 Passport ·
-                ${E(
-                    user.user_metadata?.full_name ||
-                    user.email
-                )}
-            </h2>
+            <h2>Mein Konto</h2>
 
             <style>
               #passportApp [data-passport-panel][hidden] { display:none !important; }
