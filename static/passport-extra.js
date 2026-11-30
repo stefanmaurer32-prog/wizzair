@@ -847,6 +847,8 @@ window.setupPassportV12 = function({
         }
     });
 
+    /* DESIGN UND BUTTON-ABSTÄNDE */
+
     const css = document.createElement('style');
 
     css.textContent = `
@@ -865,6 +867,29 @@ window.setupPassportV12 = function({
         #passportApp textarea {
             width:100%;
             min-height:90px;
+        }
+
+        /* Abstand der Buttons in der Reiseplanung */
+
+        #passportApp #v12-plan .result button {
+            margin-right:12px;
+            margin-top:10px;
+            margin-bottom:5px;
+        }
+
+        #passportApp #v12-plan .result button:last-child {
+            margin-right:0;
+        }
+
+        /* Buttons auf kleinen Smartphones */
+
+        @media(max-width:480px) {
+            #passportApp #v12-plan .result button {
+                width:100%;
+                margin-right:0;
+                margin-top:10px;
+                margin-bottom:5px;
+            }
         }
     `;
 
