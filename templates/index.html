@@ -1775,7 +1775,7 @@ function calRender(){
  if(!rows.length){const p=document.createElement('p');p.textContent=calT('Keine Daten für diesen Tag gefunden. Das bedeutet nicht, dass keine Flüge existieren.','No data found for this day; flights may still exist.');out.append(p);}
  for(const c of rows.slice(0,calLimit)){
   const item=document.createElement('div');item.className='panel';
-  for(const leg of c.legs){const p=document.createElement('p');p.textContent=(leg.from||'?')+' → '+(leg.to||'?')+' · '+(leg.dep||'—')+' – '+(leg.arr||'—');item.append(p);}
+  for(const leg of c.legs){const p=document.createElement('p');p.textContent=(leg.from||'?')+' → '+(leg.to||'?')+' · '+(leg.dep||'—')+((leg.arr && !['—','–','-'].includes(String(leg.arr).trim()) && String(leg.arr).trim())?' – '+leg.arr:'');item.append(p);}
   const info=document.createElement('small');info.textContent=(c.legs.length-1)+calT(' Zwischenstopps',' stops')+(Number(c.totalMin)>0?' · '+minutesText(c.totalMin):'');item.append(info);
   const first=c.legs[0],stamp=first.depUtc||first.departureUtc; if(typeof stamp==='string'&&/Z$|[+-]\d{2}:\d{2}$/.test(stamp)){const hours=(Date.parse(stamp)-Date.now())/3600000;const p=document.createElement('p');p.textContent=hours>=3&&hours<=72?calT('Im AYCF-Buchungsfenster – Sitzplätze prüfen','Within AYCF booking window – check seats'):calT('Ausserhalb des AYCF-Buchungsfensters','Outside AYCF booking window');item.append(p);}
   out.append(item);
