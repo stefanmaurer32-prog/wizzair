@@ -177,27 +177,73 @@ def connections():
     except (requests.RequestException, ValueError) as exc:
         return failure(exc)
 
-# Bounded wildcard queries; never scan the entire upstream graph in one request.
+# Bounded searches, including wildcard connections.
 @radar_bp.get('/api/radar/search')
 def search():
     from concurrent.futures import ThreadPoolExecutor
-    origin, dest = request.args.get('from',''), request.args.get('to','')
-    stops = request.args.get('stops','2')
-    if not origin or not dest or stops not in ('0','1','2'):
-        return jsonify(error='Invalid search'),400
+    from collections import deque
+    origin = request.args.get('from', '').strip()
+    dest = request.args.get('to', '').strip()
+    stops = request.args.get('stops', '2')
+    if not origin or not dest or max(len(origin), len(dest)) > 120 or stops not in ('0','1','2'):
+        return jsonify(error='Invalid search'), 400
+    wildcard = '__any__' in (origin, dest)
+    limit = 12
     try:
-        nodes = radar_get('graph').get('nodes',[])
-        pairs = [(n['city'], d) for n in nodes if n.get('city') and (origin=='__any__' or n['city']==origin) for d in n.get('dests',[]) if isinstance(d,str) and (dest=='__any__' or d==dest)]
-        wildcard = '__any__' in (origin,dest)
-        if not wildcard: pairs=[(origin,dest)]
+        if wildcard:
+            nodes = radar_get('graph').get('nodes', [])
+            adjacency = {n['city']: [d for d in n.get('dests', []) if isinstance(d, str)]
+                         for n in nodes if isinstance(n, dict) and n.get('city')}
+            if not any(adjacency.values()):
+                return jsonify(error='Radar graph has no usable route edges'), 502
+            starts = sorted(adjacency) if origin == '__any__' else [origin]
+            # Round-robin by origin and breadth-first by number of legs.
+            def candidates(start):
+                queue = deque([(start,)])
+                seen = {start}
+                while queue:
+                    path = queue.popleft()
+                    if len(path) > 1 and (dest == '__any__' or path[-1] == dest):
+                        yield (start, path[-1])
+                    if len(path) <= int(stops) + 1:
+                        for nxt in adjacency.get(path[-1], []):
+                            if nxt not in seen:
+                                seen.add(nxt)
+                                queue.append(path + (nxt,))
+            active = deque(iter(candidates(a)) for a in starts)
+            pairs = []
+            while active and len(pairs) < limit:
+                it = active.popleft()
+                pair = next(it, None)
+                if pair is not None:
+                    pairs.append(pair)
+                    active.append(it)
+        else:
+            pairs = [(origin, dest)]
+
         def query(pair):
-            a,b=pair
+            a, b = pair
+            params = {'from': a, 'to': b}
             try:
-                if stops!='0' and not wildcard:
-                    return radar_get('connections',{'from':a,'to':b,'stops':stops}).get('connections',[]),False
-                data=radar_get('flights',{'from':a,'to':b})
-                return [{'legs':[dict(f,from_=a,**{'from':a,'to':b,'dep':f.get('dep') or f.get('time')})],'totalMin':f.get('durMin')} for f in data.get('flights',[]) if isinstance(f,dict)],False
-            except (requests.RequestException,ValueError,TypeError): return [],True
-        with ThreadPoolExecutor(max_workers=4) as pool: results=list(pool.map(query,pairs[:4]))
-        return jsonify(connections=[c for batch,_ in results for c in batch],partial=wildcard or any(f for _,f in results),estimated=True)
-    except (requests.RequestException,ValueError,KeyError) as exc: return failure(exc)
+                if stops != '0':
+                    data = radar_get('connections', dict(params, stops=stops))
+                    rows = [c for c in data.get('connections', [])
+                            if isinstance(c, dict) and 1 <= len(c.get('legs', [])) <= int(stops)+1]
+                    return rows, False
+                data = radar_get('flights', params)
+                return [{'legs': [dict(f, **{'from': a, 'to': b,
+                         'dep': f.get('dep') or f.get('time')})],
+                         'totalMin': f.get('durMin')} for f in data.get('flights', [])
+                         if isinstance(f, dict)], False
+            except (requests.RequestException, ValueError, TypeError):
+                return [], True
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(query, pairs))
+        if results and all(failed for _, failed in results):
+            return jsonify(error='Radar queries failed; please try again'), 502
+        return jsonify(connections=[c for batch, _ in results for c in batch],
+                       partial=wildcard or any(f for _, f in results),
+                       estimated=True, queriedPairs=len(pairs))
+    except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        return failure(exc)
