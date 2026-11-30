@@ -176,3 +176,28 @@ def connections():
 
     except (requests.RequestException, ValueError) as exc:
         return failure(exc)
+
+# Bounded wildcard queries; never scan the entire upstream graph in one request.
+@radar_bp.get('/api/radar/search')
+def search():
+    from concurrent.futures import ThreadPoolExecutor
+    origin, dest = request.args.get('from',''), request.args.get('to','')
+    stops = request.args.get('stops','2')
+    if not origin or not dest or stops not in ('0','1','2'):
+        return jsonify(error='Invalid search'),400
+    try:
+        nodes = radar_get('graph').get('nodes',[])
+        pairs = [(n['city'], d) for n in nodes if n.get('city') and (origin=='__any__' or n['city']==origin) for d in n.get('dests',[]) if isinstance(d,str) and (dest=='__any__' or d==dest)]
+        wildcard = '__any__' in (origin,dest)
+        if not wildcard: pairs=[(origin,dest)]
+        def query(pair):
+            a,b=pair
+            try:
+                if stops!='0' and not wildcard:
+                    return radar_get('connections',{'from':a,'to':b,'stops':stops}).get('connections',[]),False
+                data=radar_get('flights',{'from':a,'to':b})
+                return [{'legs':[dict(f,from_=a,**{'from':a,'to':b,'dep':f.get('dep') or f.get('time')})],'totalMin':f.get('durMin')} for f in data.get('flights',[]) if isinstance(f,dict)],False
+            except (requests.RequestException,ValueError,TypeError): return [],True
+        with ThreadPoolExecutor(max_workers=4) as pool: results=list(pool.map(query,pairs[:4]))
+        return jsonify(connections=[c for batch,_ in results for c in batch],partial=wildcard or any(f for _,f in results),estimated=True)
+    except (requests.RequestException,ValueError,KeyError) as exc: return failure(exc)

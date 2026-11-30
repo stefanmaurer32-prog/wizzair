@@ -119,5 +119,20 @@ def api_routes():
         }), 503
 
 
+import os
+from flask import Response
+
+@app.get('/api/config')
+def config():
+    return jsonify(url=os.getenv('SUPABASE_URL',''),key=os.getenv('SUPABASE_PUBLISHABLE_KEY',''),partners={k:os.getenv('AFFILIATE_'+k.upper(),'') for k in ['booking','hostelworld','getyourguide','airalo','discovercars']})
+
+@app.get('/robots.txt')
+def robots():
+    return Response('User-agent: *\nDisallow: /api/\nSitemap: https://flyhopgo.com/sitemap.xml\n',mimetype='text/plain')
+
+@app.get('/sitemap.xml')
+def sitemap():
+    return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://flyhopgo.com/</loc></url></urlset>',mimetype='application/xml')
+
 if __name__ == '__main__':
     app.run(port=5000)
