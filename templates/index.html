@@ -508,7 +508,7 @@ footer{
 
 </section>
 
-<section id="calendar" class="tab-panel" hidden><div class="panel"><h2>Flight Calendar</h2><p>Kalender der zuletzt geladenen Radar-Verbindungen. Keine garantierten Sitzplätze.</p><button onclick="showTab('radar')">Flugsuche öffnen</button><label>Monat (optional)<input type="month" id="calendarMonth" onchange="updateCalendar(lastFlights?.connections||[])"></label><div class="grid" id="calendarDays"></div></div></section>
+<section id="calendar" class="tab-panel" hidden><div class="panel"><h2>📅 Flight Calendar</h2><p id="calIntro"></p><div class="grid"><label>Language / Sprache<select id="calLang"><option value="de">Deutsch</option><option value="en">English</option></select></label><label id="calFromLabel">Abflug</label><select id="calFrom"></select><label id="calToLabel">Ziel</label><select id="calTo"></select><label id="calStopsLabel">Zwischenstopps</label><select id="calStops"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select><label id="calMonthLabel" for="calendarMonth">Monat</label><input type="month" id="calendarMonth"><button id="calSearch">Flüge suchen</button></div><p id="calStatus" role="status"></p><div id="calendarDays" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px"></div><div id="calResults"></div></div></section>
 <section id="passport" class="tab-panel" hidden><div class="panel" id="passportApp">Passport wird geladen …</div></section>
 <!-- FAVORITEN -->
 
@@ -1363,6 +1363,7 @@ async function loadRadar() {
   );
 
   updateRadarTo();
+  calOptions();
   refreshSelects();
 
   $("radarStatus").innerHTML = `
@@ -1464,7 +1465,7 @@ function renderConnections(data) {
  ));
  const key=c=>{const a=c.legs[0], b=c.legs.at(-1); return ({departure:getLegDate(a)+" "+(a.dep||""),fromcity:a.from,fromcountry:countries.get(norm(a.from)),tocity:b.to,tocountry:countries.get(norm(b.to)),duration:c.totalMin,stops:c.legs.length-1})[$("flightSort").value];};
  filtered.sort((a,b)=>{const x=key(a),y=key(b); if(x==null)return y==null?0:1;if(y==null)return -1;return Number($("flightOrder").value)*(typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y)));});
- updateCalendar(all);
+
 
  if (!filtered.length) {
   root.innerHTML = `
@@ -1677,7 +1678,69 @@ $("radarSearch").onclick = async () => {
 };
 
 for(const id of ["flightSort","flightOrder","radarDate"]) $(id).addEventListener("change",()=>{flightLimit=40;if(lastFlights)renderConnections(lastFlights);});
-function updateCalendar(all){const counts={};for(const c of all){const d=getLegDate(c.legs?.[0]||{});if(d)counts[d]=(counts[d]||0)+1;}const root=$("calendarDays");root.replaceChildren();const m=$("calendarMonth").value;for(const d of Object.keys(counts).sort()){if(m&&!d.startsWith(m))continue;const b=document.createElement("button");b.textContent=d+" · "+counts[d]+" Verbindungen";b.onclick=()=>{$("radarDate").value=d;showTab("radar");renderConnections(lastFlights);};root.append(b);}}
+// Independent flight calendar; no changes to Passport.
+let calData=null, calDay='', calLimit=40;
+const calT=(de,en)=>$('calLang').value==='en'?en:de;
+function calLabels(){
+ $('calIntro').textContent=calT('Flugplanübersicht. Keine garantierten AYCF-Sitzplätze.','Flight schedule. No guaranteed AYCF seats.');
+ for(const [id,de,en] of [['calFromLabel','Abflug','Departure'],['calToLabel','Ziel','Destination'],['calStopsLabel','Max. Zwischenstopps','Max. stops'],['calMonthLabel','Monat','Month'],['calSearch','Flüge suchen','Search flights']]) $(id).textContent=calT(de,en);
+}
+function calOptions(){
+ for(const id of ['calFrom','calTo']){
+  const el=$(id),old=el.value; el.replaceChildren(new Option('Anywhere','__any__'));
+  for(const [key,city] of [...radarNames].sort((a,b)=>a[1].localeCompare(b[1]))){
+   el.add(new Option(city+' · '+(countries.get(key)||'—'),city));
+  }
+  if([...el.options].some(o=>o.value===old))el.value=old;
+ }
+}
+function calDate(c){return String(getLegDate(c.legs?.[0]||{})).slice(0,10);}
+function calRender(){
+ const month=$('calendarMonth').value, root=$('calendarDays');root.replaceChildren();
+ if(!/^\d{4}-\d{2}$/.test(month))return;
+ const [y,m]=month.split('-').map(Number), counts=new Map();
+ for(const c of calData?.connections||[]){const d=calDate(c);counts.set(d,(counts.get(d)||0)+1);}
+ for(const name of calT(['Mo','Di','Mi','Do','Fr','Sa','So'],['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])){const e=document.createElement('strong');e.textContent=name;root.append(e);}
+ for(let i=0;i<(new Date(y,m-1,1).getDay()+6)%7;i++)root.append(document.createElement('span'));
+ for(let d=1;d<=new Date(y,m,0).getDate();d++){
+  const date=month+'-'+String(d).padStart(2,'0'), btn=document.createElement('button');
+  btn.type='button';btn.style.cssText='min-width:0;padding:8px 2px;white-space:pre-line;font-size:12px';
+  btn.textContent=d+'\n'+(calData?(counts.get(date)||'—'):'—');btn.setAttribute('aria-pressed',String(date===calDay));
+  if(date===calDay)btn.style.outline='2px solid #e52ca5';
+  btn.onclick=()=>{calDay=date;calLimit=40;calRender();};root.append(btn);
+ }
+ const out=$('calResults');out.replaceChildren();if(!calDay||!calData)return;
+ const rows=calData.connections.filter(c=>calDate(c)===calDay).sort((a,b)=>String(a.legs[0].dep||'').localeCompare(String(b.legs[0].dep||'')));
+ const h=document.createElement('h3');h.textContent=calDay+' · '+rows.length+calT(' geladene Verbindungen',' loaded connections');out.append(h);
+ if(!rows.length){const p=document.createElement('p');p.textContent=calT('Keine Daten für diesen Tag gefunden. Das bedeutet nicht, dass keine Flüge existieren.','No data found for this day; flights may still exist.');out.append(p);}
+ for(const c of rows.slice(0,calLimit)){
+  const item=document.createElement('div');item.className='panel';
+  for(const leg of c.legs){const p=document.createElement('p');p.textContent=(leg.from||'?')+' → '+(leg.to||'?')+' · '+(leg.dep||'—')+' – '+(leg.arr||'—');item.append(p);}
+  const info=document.createElement('small');info.textContent=(c.legs.length-1)+calT(' Zwischenstopps',' stops')+(Number(c.totalMin)>0?' · '+minutesText(c.totalMin):'');item.append(info);
+  const first=c.legs[0],stamp=first.depUtc||first.departureUtc; if(typeof stamp==='string'&&/Z$|[+-]\d{2}:\d{2}$/.test(stamp)){const hours=(Date.parse(stamp)-Date.now())/3600000;const p=document.createElement('p');p.textContent=hours>=3&&hours<=72?calT('Im AYCF-Buchungsfenster – Sitzplätze prüfen','Within AYCF booking window – check seats'):calT('Ausserhalb des AYCF-Buchungsfensters','Outside AYCF booking window');item.append(p);}
+  out.append(item);
+ }
+ if(rows.length>calLimit){const b=document.createElement('button');b.textContent=calT('Weitere anzeigen','Show more');b.onclick=()=>{calLimit+=40;calRender();};out.append(b);}
+}
+function calReset(){calData=null;calDay='';$('calStatus').textContent='';calRender();}
+$('calSearch').onclick=async()=>{
+ const btn=$('calSearch');btn.disabled=true;calReset();$('calStatus').textContent=calT('Flüge werden gesucht …','Searching flights …');
+ const fields=['calFrom','calTo','calStops','calendarMonth'];fields.forEach(id=>$(id).disabled=true);
+ try{
+ const from=$('calFrom').value,to=$('calTo').value,stops=$('calStops').value;
+ if(from===to&&from!=='__any__')throw Error(calT('Bitte verschiedene Flughäfen wählen.','Choose different airports.'));
+ const data=await getJSON('/api/radar/search?'+new URLSearchParams({from,to,stops}));
+ calData={...data,connections:(data.connections||[]).filter(c=>Array.isArray(c.legs)&&c.legs.length>0&&c.legs.length<=Number(stops)+1)};
+ $('calStatus').textContent=calT('Geladene Verbindungen: ','Loaded connections: ')+calData.connections.length+(data.partial?calT(' · Teilergebnis: begrenzte Abfrage; bei Anywhere nur Direktflüge.',' · Partial result: limited query; direct flights only for Anywhere.'):'')+calT(' · Nur verfügbarer Datenzeitraum. AYCF: 72–3 Stunden vor Abflug.',' · Available data period only. AYCF: 72–3 hours before departure.');
+ calRender();
+ }catch(e){$('calStatus').textContent=calT('Fehler: ','Error: ')+e.message;}
+ finally{btn.disabled=false;fields.forEach(id=>$(id).disabled=false);}
+};
+for(const id of ['calFrom','calTo','calStops'])$(id).onchange=calReset;
+$('calendarMonth').onchange=()=>{calDay='';calRender();};
+$('calLang').onchange=()=>{calLabels();calRender();};
+const calNow=new Date();$('calendarMonth').value=calNow.getFullYear()+'-'+String(calNow.getMonth()+1).padStart(2,'0');
+calLabels();calOptions();calRender();
 /* KARTE */
 
 function hideMap() {
