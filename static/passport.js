@@ -41,6 +41,7 @@
 
         function add(city, country) {
             if (!city) return;
+
             places.add(city);
 
             if (country) {
@@ -51,7 +52,9 @@
         const requests = await Promise.allSettled(
             ['/api/routes', '/api/radar/graph'].map(async url => {
                 const r = await fetch(url);
+
                 if (!r.ok) throw Error(url);
+
                 return r.json();
             })
         );
@@ -94,7 +97,7 @@
     }
 
     // Automatische Distanz und Flugzeit
-    // Ohne separaten Berechnungsbutton
+    // Ohne separaten Button
 
     function setupFlightCalculation(form) {
         const a = form.elements.origin;
@@ -226,12 +229,12 @@
             status.textContent =
                 (
                     distance !== null
-                    ? 'Distanz: ungefähre Luftlinie. '
-                    : 'Distanz bitte manuell eingeben. '
+                    ? 'Distanz: ungefähre Luftlinie zwischen den gefundenen Orten. '
+                    : 'Distanz nicht gefunden – bitte manuell eingeben. '
                 ) +
                 (
                     scheduled
-                    ? 'Flugzeit: Richtwert aus Flugplänen.'
+                    ? 'Flugzeit: Richtwert aus verfügbaren Flugplänen.'
                     : duration !== null
                     ? 'Flugzeit: geschätzt.'
                     : 'Flugzeit bitte manuell eingeben.'
@@ -268,6 +271,7 @@
                 </button>
 
                 <form id="emailLogin">
+
                     <input
                         name="email"
                         type="email"
@@ -288,6 +292,7 @@
                     <button type="button" id="register">
                         Registrieren
                     </button>
+
                 </form>
             `;
 
@@ -462,7 +467,7 @@
             </button>
         `;
 
-        // Dropdown und automatische Flugberechnung
+        // Flughafenauswahl und automatische Berechnung
 
         setupFlightCalculation(
             root.querySelector('#addFlight')
@@ -542,7 +547,7 @@
                 'passport.json'
             );
 
-        // Auszeichnungen
+        // Auszeichnungen mit QR-Code
 
         for (const [name, ok] of [
             ['First Flight', flights.length >= 1],
@@ -562,7 +567,52 @@
             b.disabled = !ok;
             b.onclick = () => share(name);
 
-            root.querySelector('#awards').append(b);
+            const item = document.createElement('div');
+
+            item.style.cssText =
+                'display:inline-flex;' +
+                'flex-direction:column;' +
+                'align-items:center;' +
+                'gap:8px;' +
+                'margin:6px;' +
+                'vertical-align:top';
+
+            item.append(b);
+
+            // QR-Code nur bei freigeschalteten Auszeichnungen
+
+            if (ok) {
+                const a = document.createElement('a');
+
+                a.href = 'https://flyhopgo.com/';
+
+                a.setAttribute(
+                    'aria-label',
+                    'FlyHopGo öffnen'
+                );
+
+                const c = document.createElement('canvas');
+
+                c.width = c.height = awardQR.length * 4;
+
+                c.style.cssText =
+                    'width:132px;' +
+                    'height:auto;' +
+                    'max-width:100%;' +
+                    'image-rendering:pixelated';
+
+                drawAwardQR(
+                    c.getContext('2d'),
+                    0,
+                    0,
+                    4
+                );
+
+                a.append(c);
+                item.append(a);
+            }
+
+            root.querySelector('#awards').append(item);
         }
     }
 
@@ -581,7 +631,78 @@
         );
     }
 
-    // Auszeichnung als Bild teilen
+    // Integrierter QR-Code für https://flyhopgo.com/
+    // Kein externer QR-Code-Dienst notwendig
+
+    const awardQR = [
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000011111110001110001011111110000",
+        "000010000010000111010010000010000",
+        "000010111010110100101010111010000",
+        "000010111010110111100010111010000",
+        "000010111010110111000010111010000",
+        "000010000010101111111010000010000",
+        "000011111110101010101011111110000",
+        "000000000000111010101000000000000",
+        "000010111110000101100011111000000",
+        "000010111100100001001001000100000",
+        "000000111110011110111100110110000",
+        "000011011000010000101011000010000",
+        "000011110111100011010110101110000",
+        "000011101100110001001101010100000",
+        "000010111010100111110001110110000",
+        "000010110001011100110111100010000",
+        "000010010010110100011111101000000",
+        "000000000000111011001000110000000",
+        "000011111110011001101010101110000",
+        "000010000010101011001000110110000",
+        "000010111010110010111111101110000",
+        "000010111010110000001110111110000",
+        "000010111010110110001000011010000",
+        "000010000010011100111001110010000",
+        "000011111110101100000011111110000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000",
+        "000000000000000000000000000000000"
+    ];
+
+    // QR-Code zeichnen
+
+    function drawAwardQR(ctx, x, y, scale) {
+        ctx.save();
+
+        ctx.fillStyle = '#ffffff';
+
+        ctx.fillRect(
+            x,
+            y,
+            awardQR.length * scale,
+            awardQR.length * scale
+        );
+
+        ctx.fillStyle = '#000000';
+
+        awardQR.forEach((row, j) => {
+            [...row].forEach((v, i) => {
+                if (v === '1') {
+                    ctx.fillRect(
+                        x + i * scale,
+                        y + j * scale,
+                        scale,
+                        scale
+                    );
+                }
+            });
+        });
+
+        ctx.restore();
+    }
+
+    // Auszeichnung als PNG mit QR-Code erstellen
 
     async function share(name) {
         const c = document.createElement('canvas');
@@ -591,8 +712,12 @@
 
         const x = c.getContext('2d');
 
+        // Hintergrund
+
         x.fillStyle = '#261432';
         x.fillRect(0, 0, 1080, 1080);
+
+        // Goldener Rahmen
 
         x.strokeStyle = '#eec47a';
         x.lineWidth = 8;
@@ -601,18 +726,38 @@
         x.textAlign = 'center';
         x.fillStyle = '#eec47a';
 
+        // Titel
+
         x.font = 'bold 55px sans-serif';
         x.fillText('FLYHOPGO PASSPORT', 540, 180);
 
+        // Pokal
+
         x.font = '150px sans-serif';
-        x.fillText('🏆', 540, 470);
+        x.fillText('🏆', 540, 390);
+
+        // Auszeichnung
 
         x.font = 'bold 65px sans-serif';
-        x.fillText(name, 540, 650);
+        x.fillText(name, 540, 510);
 
         x.font = '38px sans-serif';
-        x.fillText('Achievement unlocked', 540, 750);
-        x.fillText('flyhopgo.com', 540, 930);
+        x.fillText('Achievement unlocked', 540, 590);
+
+        // QR-Code mittig anzeigen
+
+        drawAwardQR(
+            x,
+            540 - Math.floor(awardQR.length * 8 / 2),
+            630,
+            8
+        );
+
+        // Website
+
+        x.fillText('flyhopgo.com', 540, 970);
+
+        // PNG erstellen
 
         const blob = await new Promise(r => c.toBlob(r));
 
@@ -621,6 +766,8 @@
             'flyhopgo-award.png',
             { type: 'image/png' }
         );
+
+        // Direkt teilen, wenn vom Gerät unterstützt
 
         if (navigator.canShare?.({ files: [file] })) {
             try {
@@ -635,6 +782,8 @@
                 if (e.name === 'AbortError') return;
             }
         }
+
+        // Alternativ PNG herunterladen
 
         download(blob, file.name);
     }
