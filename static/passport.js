@@ -597,7 +597,17 @@
         $('extraStats').innerHTML=`<div class="grid"><p>Flugorte: ${places.size}</p><p>Kontinente: ${Object.values(continentCodes).filter(v=>v.split(' ').some(c=>visited.has(c))).length}</p><p>Längster Flug: ${longest?E(longest.origin+' → '+longest.destination)+' · '+Number(longest.km||0).toLocaleString('de-CH')+' km':'–'}</p><p>Häufigstes Ziel: ${top?E(flights.find(f=>key(f.destination)===top[0]).destination)+' ('+top[1]+')':'–'}</p></div><h4>Flüge pro Monat</h4>`+months.map(m=>`<p>${E(formatPassportMonth(m))}: ${getStats(m).flights} <progress max="${max}" value="${getStats(m).flights}"></progress></p>`).join('');
         $('worldChallenge').innerHTML=`<p>${visited.size} / ${codes.length} Staaten (${(100*visited.size/codes.length).toFixed(1)} %)</p><progress max="${codes.length}" value="${visited.size}"></progress>`+Object.entries(continentCodes).map(([name,list])=>{const a=list.split(' '),n=a.filter(c=>visited.has(c)).length;return `<p>${name}: ${n} / ${a.length} <progress max="${a.length}" value="${n}"></progress></p>`;}).join('')+(unknown.length?`<p>Nicht zugeordnet: ${E(unknown.join(', '))}</p>`:'')+'<small>195 Staaten; transkontinentale Staaten werden jeweils einem Kontinent zugeordnet.</small>';
         const abo=$('aboForm');
-        const updateAbo=()=>{const v=Number(abo.elements.abo.value);$('aboResult').textContent=abo.elements.abo.value===''?'Bitte Abokosten eingeben.':`Rechnerische Ersparnis nach Abo: € ${(stats.savings-v).toFixed(2)}`;};
+        const updateAbo=()=>{
+            const result=$('aboResult');
+            const v=Number(abo.elements.abo.value);
+            result.style.color='';
+            if(abo.elements.abo.value==='' || !Number.isFinite(v) || v<0){result.textContent='Bitte gültige Abokosten eingeben.';return;}
+            const cents=Math.round((stats.savings-v)*100);
+            const amount=(Math.abs(cents)/100).toFixed(2);
+            if(cents<0){result.style.color='#ef7777';result.textContent=`Noch € ${amount} bis zur Amortisation deines AYCF-Abos.`;}
+            else if(cents===0){result.style.color='#eec47a';result.textContent='Dein AYCF-Abo ist vollständig amortisiert!';}
+            else{result.style.color='#4ade80';result.textContent=`🎉 Du hast deine Abokosten gedeckt und rechnerisch bereits € ${amount} gespart!`;}
+        };
         const stored=user.user_metadata?.passport_abo_eur;
         abo.elements.abo.value=stored==null?'':stored;
         updateAbo();
