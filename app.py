@@ -134,5 +134,29 @@ def robots():
 def sitemap():
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://flyhopgo.com/</loc></url></urlset>',mimetype='application/xml')
 
+import requests
+from flask import request
+from uuid import UUID
+
+@app.post('/api/passport/delete-account')
+def delete_passport_account():
+    token = request.headers.get('Authorization', '')
+    if not token.startswith('Bearer '):
+        return jsonify(error='Nicht angemeldet.'), 401
+    url = os.getenv('SUPABASE_URL','').rstrip('/')
+    public = os.getenv('SUPABASE_PUBLISHABLE_KEY','')
+    secret = os.getenv('SUPABASE_SERVICE_ROLE_KEY','')
+    if not all((url,public,secret)):
+        return jsonify(error='Kontolöschung nicht eingerichtet.'),503
+    try:
+        r = requests.get(url+'/auth/v1/user',headers={'apikey':public,'Authorization':token},timeout=15)
+        if not r.ok: return jsonify(error='Anmeldung ungültig.'),401
+        uid = str(UUID(r.json()['id']))
+        r = requests.delete(url+'/auth/v1/admin/users/'+uid,headers={'apikey':secret,'Authorization':'Bearer '+secret},json={'should_soft_delete':False},timeout=20)
+        if not r.ok: return jsonify(error='Kontolöschung fehlgeschlagen.'),502
+        return jsonify(success=True)
+    except (requests.RequestException,ValueError,KeyError):
+        return jsonify(error='Kontolöschung derzeit nicht möglich.'),503
+
 if __name__ == '__main__':
     app.run(port=5000)
