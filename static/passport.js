@@ -18,6 +18,18 @@
         "'": '&#39;'
     }[c]));
 
+    // Ländernamen grossschreiben
+
+    function formatCountry(name) {
+        return String(name || '')
+            .trim()
+            .toLowerCase()
+            .replace(
+                /(^|[\s-])\p{L}/gu,
+                letter => letter.toUpperCase()
+            );
+    }
+
     function error(e) {
         if (e) alert(e.message);
     }
@@ -89,7 +101,9 @@
                     : null
                 );
 
-            if (value) country.value = value;
+            if (value) {
+                country.value = formatCountry(value);
+            }
         }
 
         dest.addEventListener('change', fill);
@@ -97,7 +111,6 @@
     }
 
     // Automatische Distanz und Flugzeit
-    // Ohne separaten Button
 
     function setupFlightCalculation(form) {
         const a = form.elements.origin;
@@ -229,12 +242,12 @@
             status.textContent =
                 (
                     distance !== null
-                    ? 'Distanz: ungefähre Luftlinie zwischen den gefundenen Orten. '
-                    : 'Distanz nicht gefunden – bitte manuell eingeben. '
+                    ? 'Distanz: ungefähre Luftlinie. '
+                    : 'Distanz bitte manuell eingeben. '
                 ) +
                 (
                     scheduled
-                    ? 'Flugzeit: Richtwert aus verfügbaren Flugplänen.'
+                    ? 'Flugzeit: Richtwert aus Flugplänen.'
                     : duration !== null
                     ? 'Flugzeit: geschätzt.'
                     : 'Flugzeit bitte manuell eingeben.'
@@ -343,6 +356,7 @@
         const r = await db
             .from('passport_flights')
             .select('*')
+            .eq('user_id', user.id)
             .order('date', { ascending: false });
 
         if (r.error) {
@@ -350,15 +364,19 @@
             return;
         }
 
-        flights = r.data;
+        flights = r.data || [];
+
+        // Länder vereinheitlichen und alphabetisch sortieren
 
         const countries = [
             ...new Set(
-                flights.map(
-                    f => f.country.trim().toLowerCase()
-                )
+                flights
+                    .map(f => String(f.country || '')
+                        .trim()
+                        .toLowerCase())
+                    .filter(Boolean)
             )
-        ];
+        ].sort((a, b) => a.localeCompare(b));
 
         const sum = k => flights.reduce(
             (a, f) => a + Number(f[k] || 0),
@@ -370,7 +388,7 @@
         root.innerHTML = `
             <h2>
                 📘 Passport ·
-                ${E(user.user_metadata.full_name || user.email)}
+                ${E(user.user_metadata?.full_name || user.email)}
             </h2>
 
             <button id="logout">Abmelden</button>
@@ -390,7 +408,9 @@
             <h3>Länderstempel</h3>
 
             ${countries.map(c => `
-                <span class="tag">🌍 ${E(c)}</span>
+                <span class="tag">
+                    🌍 ${E(formatCountry(c))}
+                </span>
             `).join(' ')}
 
             <h3>Auszeichnungen</h3>
@@ -401,12 +421,20 @@
 
                 <label>
                     Abflug
-                    <input name="origin" required>
+                    <input
+                        name="origin"
+                        placeholder="Abflugort auswählen"
+                        required
+                    >
                 </label>
 
                 <label>
                     Ziel
-                    <input name="destination" required>
+                    <input
+                        name="destination"
+                        placeholder="Zielort auswählen"
+                        required
+                    >
                 </label>
 
                 <label>
@@ -494,6 +522,8 @@
                     new FormData(e.target)
                 );
 
+                f.country = formatCountry(f.country);
+
                 for (const k of [
                     'km',
                     'minutes',
@@ -525,7 +555,8 @@
                     const r = await db
                         .from('passport_flights')
                         .delete()
-                        .eq('id', b.dataset.delete);
+                        .eq('id', b.dataset.delete)
+                        .eq('user_id', user.id);
 
                     if (r.error) {
                         error(r.error);
@@ -579,8 +610,6 @@
 
             item.append(b);
 
-            // QR-Code nur bei freigeschalteten Auszeichnungen
-
             if (ok) {
                 const a = document.createElement('a');
 
@@ -631,8 +660,7 @@
         );
     }
 
-    // Integrierter QR-Code für https://flyhopgo.com/
-    // Kein externer QR-Code-Dienst notwendig
+    // Integrierter QR-Code
 
     const awardQR = [
         "000000000000000000000000000000000",
@@ -702,7 +730,7 @@
         ctx.restore();
     }
 
-    // Auszeichnung als PNG mit QR-Code erstellen
+    // Auszeichnung als PNG mit QR-Code
 
     async function share(name) {
         const c = document.createElement('canvas');
@@ -744,7 +772,7 @@
         x.font = '38px sans-serif';
         x.fillText('Achievement unlocked', 540, 590);
 
-        // QR-Code mittig anzeigen
+        // QR-Code
 
         drawAwardQR(
             x,
@@ -767,7 +795,7 @@
             { type: 'image/png' }
         );
 
-        // Direkt teilen, wenn vom Gerät unterstützt
+        // Direkt teilen
 
         if (navigator.canShare?.({ files: [file] })) {
             try {
