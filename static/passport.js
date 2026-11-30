@@ -18,8 +18,6 @@
         "'": '&#39;'
     }[c]));
 
-    // Ländernamen grossschreiben
-
     function formatCountry(name) {
         return String(name || '')
             .trim()
@@ -34,11 +32,73 @@
         if (e) alert(e.message);
     }
 
-    // Flughafen-Dropdown
+    // AUTOMATISCHE ZWISCHENSPEICHERUNG
+
+    function draftKey() {
+        return 'flyhopgo_passport_draft_' + user.id;
+    }
+
+    function saveDraft(form) {
+        try {
+            const data = Object.fromEntries(
+                new FormData(form)
+            );
+
+            localStorage.setItem(
+                form.dataset.draftKey,
+                JSON.stringify(data)
+            );
+        } catch (e) {
+            console.warn('Entwurf konnte nicht gespeichert werden.', e);
+        }
+    }
+
+    function restoreDraft(form) {
+        try {
+            const saved = localStorage.getItem(
+                form.dataset.draftKey
+            );
+
+            if (!saved) return;
+
+            const data = JSON.parse(saved);
+
+            for (const [key, value] of Object.entries(data)) {
+                if (form.elements[key]) {
+                    form.elements[key].value = value;
+                }
+            }
+        } catch (e) {
+            console.warn('Entwurf konnte nicht geladen werden.', e);
+        }
+    }
+
+    function clearDraft(form) {
+        try {
+            localStorage.removeItem(form.dataset.draftKey);
+        } catch (e) {}
+    }
+
+    function setupDraft(form) {
+        form.dataset.draftKey = draftKey();
+
+        restoreDraft(form);
+
+        form.addEventListener('input', () => {
+            saveDraft(form);
+        });
+
+        form.addEventListener('change', () => {
+            saveDraft(form);
+        });
+    }
+
+    // FLUGHAFEN-DROPDOWN
 
     async function setupAirportDropdowns(form) {
         const list = document.createElement('datalist');
         list.id = 'passportAirports';
+
         form.append(list);
 
         const places = new Set();
@@ -71,6 +131,8 @@
             })
         );
 
+        if (!form.isConnected) return;
+
         for (const pair of requests[0].value?.routes || []) {
             for (const city of pair) {
                 add(city);
@@ -93,24 +155,31 @@
         function fill() {
             const city = dest.value.trim();
 
-            const value = nation.get(city.toLowerCase()) ||
-                (
-                    typeof countries !== 'undefined' &&
-                    typeof norm === 'function'
-                    ? countries.get(norm(city))
-                    : null
-                );
+            let value = nation.get(city.toLowerCase());
+
+            if (
+                !value &&
+                typeof countries !== 'undefined' &&
+                typeof countries.get === 'function' &&
+                typeof norm === 'function'
+            ) {
+                value = countries.get(norm(city));
+            }
 
             if (value) {
                 country.value = formatCountry(value);
+                saveDraft(form);
             }
         }
 
         dest.addEventListener('change', fill);
-        fill();
+
+        if (!country.value) {
+            fill();
+        }
     }
 
-    // Automatische Distanz und Flugzeit
+    // AUTOMATISCHE DISTANZ UND FLUGZEIT
 
     function setupFlightCalculation(form) {
         const a = form.elements.origin;
@@ -128,12 +197,13 @@
         let manualKm = false;
         let manualMinutes = false;
 
-        km.addEventListener('input', () => manualKm = true);
+        km.addEventListener('input', () => {
+            manualKm = true;
+        });
 
-        minutes.addEventListener(
-            'input',
-            () => manualMinutes = true
-        );
+        minutes.addEventListener('input', () => {
+            manualMinutes = true;
+        });
 
         async function calculate() {
             const from = a.value.trim();
@@ -161,7 +231,8 @@
                 id === revision &&
                 a.value.trim() === from &&
                 b.value.trim() === to &&
-                form.isConnected;
+                form.isConnected &&
+                !form.dataset.saving;
 
             let distance = null;
             let duration = null;
@@ -187,6 +258,7 @@
 
                 if (valid() && !manualKm) {
                     km.value = distance;
+                    saveDraft(form);
                 }
 
             } catch (e) {}
@@ -252,6 +324,8 @@
                     ? 'Flugzeit: geschätzt.'
                     : 'Flugzeit bitte manuell eingeben.'
                 );
+
+            saveDraft(form);
         }
 
         for (const field of [a, b]) {
@@ -259,18 +333,26 @@
                 revision++;
                 last = '';
                 status.textContent = '';
+
                 km.value = 0;
                 minutes.value = 0;
+
+                saveDraft(form);
             });
 
-            field.addEventListener(
-                'change',
-                () => calculate()
-            );
+            field.addEventListener('change', calculate);
         }
+
+        form.addEventListener('reset', () => {
+            revision++;
+            last = '';
+            manualKm = false;
+            manualMinutes = false;
+            status.textContent = '';
+        });
     }
 
-    // Passport und Login
+    // PASSPORT UND LOGIN
 
     async function render() {
         user = (await db.auth.getUser()).data.user;
@@ -351,7 +433,7 @@
             return;
         }
 
-        // Gespeicherte Flüge laden
+        // GESPEICHERTE FLÜGE LADEN
 
         const r = await db
             .from('passport_flights')
@@ -365,8 +447,6 @@
         }
 
         flights = r.data || [];
-
-        // Länder vereinheitlichen und alphabetisch sortieren
 
         const countries = [
             ...new Set(
@@ -383,7 +463,7 @@
             0
         );
 
-        // Passport anzeigen
+        // PASSPORT ANZEIGEN
 
         root.innerHTML = `
             <h2>
@@ -394,10 +474,15 @@
             <button id="logout">Abmelden</button>
 
             <div class="grid">
+
                 <p>✈ ${flights.length} Flüge</p>
+
                 <p>🌍 ${countries.length} Länder</p>
-                <p>${sum('km')} km</p>
+
+                <p>${sum('km').toLocaleString('de-CH')} km</p>
+
                 <p>${(sum('minutes') / 60).toFixed(1)} h</p>
+
             </div>
 
             <p>
@@ -416,6 +501,8 @@
             <h3>Auszeichnungen</h3>
 
             <div id="awards"></div>
+
+            <h3>Flug erfassen</h3>
 
             <form id="addFlight" class="grid">
 
@@ -473,7 +560,26 @@
                     </label>
                 `).join('')}
 
-                <button>Absolvierten Flug speichern</button>
+                <p style="font-size:12px;opacity:0.7;">
+                    💾 Deine Eingaben werden auf diesem Gerät
+                    automatisch zwischengespeichert.
+                </p>
+
+                <div style="
+                    display:flex;
+                    gap:10px;
+                    flex-wrap:wrap;
+                ">
+
+                    <button type="submit" id="saveFlight">
+                        Absolvierten Flug speichern
+                    </button>
+
+                    <button type="button" id="resetFlight">
+                        Eingaben zurücksetzen
+                    </button>
+
+                </div>
 
             </form>
 
@@ -495,44 +601,73 @@
             </button>
         `;
 
-        // Flughafenauswahl und automatische Berechnung
+        const form = root.querySelector('#addFlight');
 
-        setupFlightCalculation(
-            root.querySelector('#addFlight')
-        );
+        // GESPEICHERTE FORMULAREINGABEN WIEDERHERSTELLEN
 
-        setupAirportDropdowns(
-            root.querySelector('#addFlight')
-        ).catch(() => {});
+        setupDraft(form);
 
-        // Abmelden
+        setupFlightCalculation(form);
+
+        setupAirportDropdowns(form).catch(() => {});
+
+        // EINGABEN ZURÜCKSETZEN
+
+        root.querySelector('#resetFlight').onclick = () => {
+            if (confirm('Alle aktuellen Eingaben zurücksetzen?')) {
+                form.reset();
+                clearDraft(form);
+            }
+        };
+
+        // ABMELDEN
 
         root.querySelector('#logout').onclick = async () => {
+            saveDraft(form);
+
             await db.auth.signOut();
+
             render();
         };
 
-        // Flug speichern
+        // FLUG SPEICHERN
 
-        root.querySelector('#addFlight').onsubmit =
-            async e => {
-                e.preventDefault();
+        form.onsubmit = async e => {
+            e.preventDefault();
 
-                const f = Object.fromEntries(
-                    new FormData(e.target)
-                );
+            if (form.dataset.saving) return;
 
-                f.country = formatCountry(f.country);
+            const f = Object.fromEntries(
+                new FormData(form)
+            );
 
-                for (const k of [
-                    'km',
-                    'minutes',
-                    'cost',
-                    'regular'
-                ]) {
-                    f[k] = Number(f[k]);
-                }
+            f.country = formatCountry(f.country);
 
+            for (const k of [
+                'km',
+                'minutes',
+                'cost',
+                'regular'
+            ]) {
+                f[k] = Number(f[k]);
+            }
+
+            const saveButton = form.querySelector('#saveFlight');
+            const resetButton = form.querySelector('#resetFlight');
+
+            saveDraft(form);
+
+            form.dataset.saving = 'true';
+
+            const fields = [...form.querySelectorAll(
+                'input, button'
+            )];
+
+            fields.forEach(field => field.disabled = true);
+
+            saveButton.textContent = 'Wird gespeichert …';
+
+            try {
                 const r = await db
                     .from('passport_flights')
                     .insert({
@@ -541,13 +676,34 @@
                     });
 
                 if (r.error) {
-                    error(r.error);
-                } else {
-                    render();
+                    throw r.error;
                 }
-            };
 
-        // Flug löschen
+                // Entwurf erst nach erfolgreicher Speicherung löschen
+
+                clearDraft(form);
+
+                form.reset();
+
+                await render();
+
+            } catch (e) {
+                error(e);
+
+                // Bei Fehler bleiben die Eingaben erhalten
+
+                fields.forEach(field => field.disabled = false);
+
+                saveButton.textContent =
+                    'Absolvierten Flug speichern';
+
+                delete form.dataset.saving;
+
+                saveDraft(form);
+            }
+        };
+
+        // FLUG LÖSCHEN
 
         root.querySelectorAll('[data-delete]').forEach(b => {
             b.onclick = async () => {
@@ -567,7 +723,7 @@
             };
         });
 
-        // Daten exportieren
+        // DATEN EXPORTIEREN
 
         root.querySelector('#exportPassport').onclick = () =>
             download(
@@ -578,7 +734,7 @@
                 'passport.json'
             );
 
-        // Auszeichnungen mit QR-Code
+        // AUSZEICHNUNGEN MIT QR-CODE
 
         for (const [name, ok] of [
             ['First Flight', flights.length >= 1],
@@ -596,6 +752,7 @@
                 (ok ? ' · Teilen' : '');
 
             b.disabled = !ok;
+
             b.onclick = () => share(name);
 
             const item = document.createElement('div');
@@ -645,7 +802,7 @@
         }
     }
 
-    // Datei herunterladen
+    // DATEI HERUNTERLADEN
 
     function download(blob, name) {
         const a = document.createElement('a');
@@ -660,7 +817,7 @@
         );
     }
 
-    // Integrierter QR-Code
+    // INTEGRIERTER QR-CODE
 
     const awardQR = [
         "000000000000000000000000000000000",
@@ -698,7 +855,7 @@
         "000000000000000000000000000000000"
     ];
 
-    // QR-Code zeichnen
+    // QR-CODE ZEICHNEN
 
     function drawAwardQR(ctx, x, y, scale) {
         ctx.save();
@@ -730,7 +887,7 @@
         ctx.restore();
     }
 
-    // Auszeichnung als PNG mit QR-Code
+    // AUSZEICHNUNG ALS PNG MIT QR-CODE
 
     async function share(name) {
         const c = document.createElement('canvas');
@@ -740,12 +897,8 @@
 
         const x = c.getContext('2d');
 
-        // Hintergrund
-
         x.fillStyle = '#261432';
         x.fillRect(0, 0, 1080, 1080);
-
-        // Goldener Rahmen
 
         x.strokeStyle = '#eec47a';
         x.lineWidth = 8;
@@ -754,25 +907,17 @@
         x.textAlign = 'center';
         x.fillStyle = '#eec47a';
 
-        // Titel
-
         x.font = 'bold 55px sans-serif';
         x.fillText('FLYHOPGO PASSPORT', 540, 180);
 
-        // Pokal
-
         x.font = '150px sans-serif';
         x.fillText('🏆', 540, 390);
-
-        // Auszeichnung
 
         x.font = 'bold 65px sans-serif';
         x.fillText(name, 540, 510);
 
         x.font = '38px sans-serif';
         x.fillText('Achievement unlocked', 540, 590);
-
-        // QR-Code
 
         drawAwardQR(
             x,
@@ -781,11 +926,7 @@
             8
         );
 
-        // Website
-
         x.fillText('flyhopgo.com', 540, 970);
-
-        // PNG erstellen
 
         const blob = await new Promise(r => c.toBlob(r));
 
@@ -794,8 +935,6 @@
             'flyhopgo-award.png',
             { type: 'image/png' }
         );
-
-        // Direkt teilen
 
         if (navigator.canShare?.({ files: [file] })) {
             try {
@@ -811,16 +950,22 @@
             }
         }
 
-        // Alternativ PNG herunterladen
-
         download(blob, file.name);
     }
 
+    // PASSPORT STARTEN
+
     await render();
 
-    db.auth.onAuthStateChange(
-        () => setTimeout(render, 0)
-    );
+    db.auth.onAuthStateChange((event) => {
+        if (
+            event === 'SIGNED_IN' ||
+            event === 'SIGNED_OUT' ||
+            event === 'USER_UPDATED'
+        ) {
+            setTimeout(render, 0);
+        }
+    });
 
 })().catch(e => {
     document.getElementById('passportApp').textContent =
@@ -828,7 +973,7 @@
 });
 
 
-// Reise-Partnerangebote
+// REISE-PARTNERANGEBOTE
 
 fetch('/api/config')
     .then(r => r.json())
@@ -869,7 +1014,7 @@ fetch('/api/config')
             a.href = v;
             a.target = '_blank';
             a.rel = 'sponsored noopener noreferrer';
-            a.textContent = names[k];
+            a.textContent = names[k] || k;
 
             panel.append(
                 a,
