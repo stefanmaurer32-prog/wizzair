@@ -694,7 +694,7 @@ function selectFill(id,keys,placeholder) {
  el.replaceChildren(new Option(placeholder,""));
 
  const sorted = [...new Set(keys)].sort(
-  (a,b) => label(a).localeCompare(label(b))
+  (a,b) => a === b ? 0 : a === "__any__" ? -1 : b === "__any__" ? 1 : label(a).localeCompare(label(b))
  );
 
  for (const key of sorted) {
@@ -703,6 +703,8 @@ function selectFill(id,keys,placeholder) {
 
  if (sorted.includes(old)) {
   el.value = old;
+ } else if (sorted.includes("__any__")) {
+  el.value = "__any__";
  }
 
  el.disabled = !sorted.length;
