@@ -521,7 +521,7 @@ footer{
 
  </div>
 
- <div class="panel grid"><label>Sort by<select id="flightSort"><option value="departure">Departure time</option><option value="fromcity">Departure city</option><option value="fromcountry">Departure country</option><option value="tocity">Destination city</option><option value="tocountry">Destination country</option><option value="duration">Total duration</option><option value="stops">Stops</option></select></label><label>Order<select id="flightOrder"><option value="1">Ascending</option><option value="-1">Descending</option></select></label></div><div id="radarResults"></div>
+ <div class="panel grid"><label><span id="flightSortLabel">Sortieren nach</span><select id="flightSort"><option value="departure">Departure time</option><option value="fromcity">Departure city</option><option value="fromcountry">Departure country</option><option value="tocity">Destination city</option><option value="tocountry">Destination country</option><option value="duration">Total duration</option><option value="stops">Stops</option></select></label><label><span id="flightOrderLabel">Reihenfolge</span><select id="flightOrder"><option value="1">Ascending</option><option value="-1">Descending</option></select></label></div><div id="radarResults"></div>
 
 </section>
 
@@ -1716,6 +1716,16 @@ for(const id of ["flightSort","flightOrder","radarDate"]) $(id).addEventListener
 // Independent flight calendar; no changes to Passport.
 let calData=null, calDay='', calLimit=40;
 const calT=(de,en)=>document.documentElement.lang.toLowerCase().startsWith('en')?en:de;
+function flightSortLabels(){
+ $('flightSortLabel').textContent=calT('Sortieren nach','Sort by');
+ $('flightOrderLabel').textContent=calT('Reihenfolge','Sort order');
+ const labels=[['Abflugzeit','Departure time'],['Abflugort','Departure city'],['Abflugland','Departure country'],['Zielort','Destination city'],['Zielland','Destination country'],['Gesamtreisezeit','Total duration'],['Zwischenstopps','Stops']];
+ labels.forEach(([de,en],i)=>$('flightSort').options[i].textContent=calT(de,en));
+ $('flightOrder').options[0].textContent=calT('↑ Aufsteigend','↑ Ascending');
+ $('flightOrder').options[1].textContent=calT('↓ Absteigend','↓ Descending');
+}
+flightSortLabels();
+new MutationObserver(flightSortLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 function calMonths(){
  const el=$('calendarMonth'), old=el.value, now=new Date();
  const fmt=new Intl.DateTimeFormat(calT('de-CH','en-GB'),{month:'long',year:'numeric'});
