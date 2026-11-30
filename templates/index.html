@@ -1731,7 +1731,7 @@ $('calSearch').onclick=async()=>{
  if(from===to&&from!=='__any__')throw Error(calT('Bitte verschiedene Flughäfen wählen.','Choose different airports.'));
  const data=await getJSON('/api/radar/search?'+new URLSearchParams({from,to,stops}));
  calData={...data,connections:(data.connections||[]).filter(c=>Array.isArray(c.legs)&&c.legs.length>0&&c.legs.length<=Number(stops)+1)};
- $('calStatus').textContent=calT('Geladene Verbindungen: ','Loaded connections: ')+calData.connections.length+(data.partial?calT(' · Teilergebnis: begrenzte Abfrage; bei Anywhere nur Direktflüge.',' · Partial result: limited query; direct flights only for Anywhere.'):'')+calT(' · Nur verfügbarer Datenzeitraum. AYCF: 72–3 Stunden vor Abflug.',' · Available data period only. AYCF: 72–3 hours before departure.');
+ $('calStatus').textContent=calT('Geladene Verbindungen: ','Loaded connections: ')+calData.connections.length+(data.partial?calT(' · Teilergebnis: begrenzte Radar-Abfrage.',' · Partial result: limited Radar query.'):'')+calT(' · Nur verfügbarer Datenzeitraum. AYCF: 72–3 Stunden vor Abflug.',' · Available data period only. AYCF: 72–3 hours before departure.');
  calRender();
  }catch(e){$('calStatus').textContent=calT('Fehler: ','Error: ')+e.message;}
  finally{btn.disabled=false;fields.forEach(id=>$(id).disabled=false);}
