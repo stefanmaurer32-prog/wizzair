@@ -5,7 +5,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>FlyHopGo – SmartTrip Reiseplaner</title>
+<title>FlyHopGo – Free Wizz Air AYCF Route Finder</title>
+<link rel="canonical" href="https://flyhopgo.com/">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon-192.png">
+<meta property="og:title" content="FlyHopGo – Free AYCF Route Finder">
+<meta property="og:description" content="Explore routes, flight times and your personal travel passport.">
+<meta property="og:url" content="https://flyhopgo.com/">
+<meta property="og:image" content="https://flyhopgo.com/static/icon-512.png">
 
 <meta name="description"
 content="Wizz Air All You Can Fly Routenfinder mit SmartTrip, Surprise Me, Multi-City und Anschluss-Check.">
@@ -250,6 +257,8 @@ footer{
   🕒 Flugzeiten
  </button>
 
+ <button data-tab="calendar">📅 Flight Calendar</button>
+ <button data-tab="passport">📘 Passport</button>
  <button data-tab="favorites">
   ♡ Favoriten
  </button>
@@ -461,11 +470,7 @@ footer{
     </label>
 
     <select id="radarStops">
-     <option value="1">Bis zu 1</option>
-     <option value="2" selected>Bis zu 2</option>
-     <option value="3">Bis zu 3</option>
-     <option value="4">Bis zu 4</option>
-     <option value="5">Bis zu 5</option>
+<option value="0">Direkt</option><option value="1">Bis zu 1</option><option value="2" selected>Bis zu 2</option>
     </select>
    </div>
 
@@ -499,10 +504,12 @@ footer{
 
  </div>
 
- <div id="radarResults"></div>
+ <div class="panel grid"><label>Sort by<select id="flightSort"><option value="departure">Departure time</option><option value="fromcity">Departure city</option><option value="fromcountry">Departure country</option><option value="tocity">Destination city</option><option value="tocountry">Destination country</option><option value="duration">Total duration</option><option value="stops">Stops</option></select></label><label>Order<select id="flightOrder"><option value="1">Ascending</option><option value="-1">Descending</option></select></label></div><div id="radarResults"></div>
 
 </section>
 
+<section id="calendar" class="tab-panel" hidden><div class="panel"><h2>Flight Calendar</h2><p>Kalender der zuletzt geladenen Radar-Verbindungen. Keine garantierten Sitzplätze.</p><button onclick="showTab('radar')">Flugsuche öffnen</button><label>Monat (optional)<input type="month" id="calendarMonth" onchange="updateCalendar(lastFlights?.connections||[])"></label><div class="grid" id="calendarDays"></div></div></section>
+<section id="passport" class="tab-panel" hidden><div class="panel" id="passportApp">Passport wird geladen …</div></section>
 <!-- FAVORITEN -->
 
 <section id="favorites" class="tab-panel" hidden>
@@ -615,6 +622,7 @@ const nameOf = k =>
  k;
 
 const label = k => {
+ if(k === "__any__") return "Anywhere";
  const city = nameOf(k);
  const country = countries.get(norm(city));
 
@@ -1313,7 +1321,7 @@ function updateRadarTo() {
  selectFill(
   "radarTo",
   from
-   ? [...radarNames.keys()].filter(x => x !== from)
+   ? ["__any__", ...radarNames.keys()].filter(x => x !== from || x === "__any__")
    : [],
   "Zielflughafen wählen ..."
  );
@@ -1350,7 +1358,7 @@ async function loadRadar() {
 
   selectFill(
    "radarFrom",
-   [...radarNames.keys()],
+   ["__any__", ...radarNames.keys()],
    "Abflug wählen ..."
   );
 
@@ -1435,7 +1443,9 @@ function getArrivalDate(leg) {
 
 /* FLUGVERBINDUNGEN ANZEIGEN */
 
+let lastFlights=null, flightLimit=40;
 function renderConnections(data) {
+ lastFlights=data;
  const root = $("radarResults");
 
  const all = Array.isArray(data.connections)
@@ -1444,14 +1454,17 @@ function renderConnections(data) {
 
  const selectedDate = $("radarDate").value;
 
- const filtered = all.filter(c =>
+ const filtered = all.filter(c => Array.isArray(c.legs) && c.legs.length && (
   !selectedDate ||
   (
    Array.isArray(c.legs) &&
    c.legs.length > 0 &&
    getLegDate(c.legs[0]) === selectedDate
   )
- );
+ ));
+ const key=c=>{const a=c.legs[0], b=c.legs.at(-1); return ({departure:getLegDate(a)+" "+(a.dep||""),fromcity:a.from,fromcountry:countries.get(norm(a.from)),tocity:b.to,tocountry:countries.get(norm(b.to)),duration:c.totalMin,stops:c.legs.length-1})[$("flightSort").value];};
+ filtered.sort((a,b)=>{const x=key(a),y=key(b); if(x==null)return y==null?0:1;if(y==null)return -1;return Number($("flightOrder").value)*(typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y)));});
+ updateCalendar(all);
 
  if (!filtered.length) {
   root.innerHTML = `
@@ -1479,7 +1492,7 @@ function renderConnections(data) {
   </div>
  `;
 
- for (const [i,c] of filtered.entries()) {
+ for (const [i,c] of filtered.slice(0,flightLimit).entries()) {
   const legs = Array.isArray(c.legs)
    ? c.legs
    : [];
@@ -1614,7 +1627,9 @@ function renderConnections(data) {
   `;
  }
 
- root.innerHTML = html;
+ root.innerHTML = html + (filtered.length>flightLimit?'<button id="moreFlights">Weitere anzeigen</button>':'');
+ if($("moreFlights")) $("moreFlights").onclick=()=>{flightLimit+=40;renderConnections(data);};
+ if(data.partial) root.insertAdjacentHTML("afterbegin","<p class=notice>Teilergebnis: begrenzte Radar-Abfrage. Weitere Flüge können existieren.</p>");
 
  wireActions(root);
 }
@@ -1647,10 +1662,10 @@ $("radarSearch").onclick = async () => {
   });
 
   const data = await getJSON(
-   "/api/radar/connections?"+params
+   "/api/radar/search?"+params
   );
 
-  renderConnections(data);
+  flightLimit=40; renderConnections(data);
 
  } catch(error) {
   $("radarResults").textContent =
@@ -1661,6 +1676,8 @@ $("radarSearch").onclick = async () => {
  }
 };
 
+for(const id of ["flightSort","flightOrder","radarDate"]) $(id).addEventListener("change",()=>{flightLimit=40;if(lastFlights)renderConnections(lastFlights);});
+function updateCalendar(all){const counts={};for(const c of all){const d=getLegDate(c.legs?.[0]||{});if(d)counts[d]=(counts[d]||0)+1;}const root=$("calendarDays");root.replaceChildren();const m=$("calendarMonth").value;for(const d of Object.keys(counts).sort()){if(m&&!d.startsWith(m))continue;const b=document.createElement("button");b.textContent=d+" · "+counts[d]+" Verbindungen";b.onclick=()=>{$("radarDate").value=d;showTab("radar");renderConnections(lastFlights);};root.append(b);}}
 /* KARTE */
 
 function hideMap() {
@@ -1906,5 +1923,5 @@ Promise.allSettled([
 ]).then(refreshSelects);
 
 </script>
-</body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/static/passport.js"></script></body>
 </html>
