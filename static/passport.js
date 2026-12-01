@@ -879,6 +879,14 @@ window.setupPassportV12 = function({
             min-height:90px;
         }
 
+        /* Space between profile Save and Sign out */
+        #passportApp #v12-profile #passport-panel-settings {
+            margin-top:16px;
+        }
+        #passportApp #v12-profile #logout {
+            margin-top:16px;
+        }
+
         /* Abstand der Buttons in der Trip Planner */
 
         #passportApp #v12-plan .result button {
