@@ -2032,5 +2032,5 @@ Promise.allSettled([
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (async()=>{const id=new URLSearchParams(location.search).get("traveller");if(!id||!/^[0-9a-f-]{36}$/i.test(id))return;try{const cfg=await fetch("/api/config").then(r=>r.json());const db=supabase.createClient(cfg.url,cfg.key);const {data}=await db.from("passport_public").select("nickname,home").eq("user_id",id).eq("public_profile",true).maybeSingle();const p=document.createElement("section");p.className="panel";p.textContent=data?"FlyHopGo travel profile: "+data.nickname+" · "+data.home:"Travel profile is not publicly available.";document.querySelector("main").prepend(p);}catch(e){console.warn(e);}})();
-</script><script src="/static/passport.js?v=20261201-profile-spacing-v14"></script></body>
+</script><script src="/static/passport.js?v=20261201-travel-statistics-v15"></script></body>
 </html>
