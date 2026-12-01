@@ -68,7 +68,7 @@ def fetch_routes():
 
     if not routes:
         raise ValueError(
-            'Keine Strecken aus PDF extrahierbar'
+            'No routes could be extracted from PDF'
         )
 
     now = datetime.now(
@@ -79,7 +79,7 @@ def fetch_routes():
         at=time.time(),
         routes=sorted(routes),
         period='',
-        updated=now.strftime('%d.%m.%Y, %H:%M Uhr')
+        updated=now.strftime('%d %b %Y, %H:%M')
     )
 
     return cache
@@ -107,8 +107,8 @@ def api_routes():
             'source': URL,
             'count': len(data['routes']),
             'note': (
-                'Streckenliste, keine einzelnen Flugzeiten '
-                'oder garantierten Abo-Sitze'
+                'Route list, no individual flight times '
+                'or guaranteed subscription seats'
             )
         })
 
@@ -142,21 +142,21 @@ from uuid import UUID
 def delete_passport_account():
     token = request.headers.get('Authorization', '')
     if not token.startswith('Bearer '):
-        return jsonify(error='Nicht angemeldet.'), 401
+        return jsonify(error='Not signed in.'), 401
     url = os.getenv('SUPABASE_URL','').rstrip('/')
     public = os.getenv('SUPABASE_PUBLISHABLE_KEY','')
     secret = os.getenv('SUPABASE_SERVICE_ROLE_KEY','')
     if not all((url,public,secret)):
-        return jsonify(error='Kontolöschung nicht eingerichtet.'),503
+        return jsonify(error='Account deletion is not configured.'),503
     try:
         r = requests.get(url+'/auth/v1/user',headers={'apikey':public,'Authorization':token},timeout=15)
-        if not r.ok: return jsonify(error='Anmeldung ungültig.'),401
+        if not r.ok: return jsonify(error='Invalid session.'),401
         uid = str(UUID(r.json()['id']))
         r = requests.delete(url+'/auth/v1/admin/users/'+uid,headers={'apikey':secret,'Authorization':'Bearer '+secret},json={'should_soft_delete':False},timeout=20)
-        if not r.ok: return jsonify(error='Kontolöschung fehlgeschlagen.'),502
+        if not r.ok: return jsonify(error='Account deletion failed.'),502
         return jsonify(success=True)
     except (requests.RequestException,ValueError,KeyError):
-        return jsonify(error='Kontolöschung derzeit nicht möglich.'),503
+        return jsonify(error='Account deletion currently unavailable.'),503
 
 if __name__ == '__main__':
     app.run(port=5000)
