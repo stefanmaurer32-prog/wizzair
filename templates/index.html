@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://flyhopgo.com/static/icon-512.png">
 
 <meta name="description"
-content="Wizz Air All You Can Fly Routenfinder mit SmartTrip, Surprise Me, Multi-City und Anschluss-Check.">
+content="Wizz Air All You Can Fly route finder with SmartTrip, Surprise Me, Multi-City and Connection check.">
 
 <link rel="stylesheet"
 href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -247,17 +247,16 @@ footer{
 <main>
 
 <header class="hero">
- <span class="pill">KOSTENLOS · OHNE LOGIN</span>
+ <span class="pill">FREE · NO LOGIN REQUIRED</span>
 
  <h1>✈️ FlyHopGo</h1>
 
  <p class="muted">
-  Wizz Air All You Can Fly – entdecke mögliche
-  Flugrouten und plane deine nächste Reise.
+  Wizz Air All You Can Fly – explore possible routes and plan your next trip.
  </p>
 </header>
 
-<nav class="tabs" aria-label="Funktionen">
+<nav class="tabs" aria-label="Features">
  <button class="active" data-tab="smart">
   🧠 SmartTrip
  </button>
@@ -271,18 +270,18 @@ footer{
  </button>
 
  <button data-tab="radar">
-  🕒 Flugzeiten
+  🕒 Flight Times
  </button>
 
  <button data-tab="calendar">📅 Flight Calendar</button>
- <button data-tab="passport">👤 Mein Konto</button>
+ <button data-tab="passport">👤 My Account</button>
  <button data-tab="favorites">
-  ♡ Favoriten
+  ♡ Favorites
  </button>
 </nav>
 
 <div class="status" id="globalStatus" role="status">
- Flugstrecken werden geladen ...
+ Loading routes ...
 </div>
 
 <!-- SMARTTRIP -->
@@ -291,32 +290,31 @@ footer{
 
  <div class="panel">
 
-  <h2>🧠 SmartTrip – intelligente Routensuche</h2>
+  <h2>🧠 SmartTrip – Smart route search</h2>
 
   <p class="hint">
-   Entdecke mögliche Flugverbindungen und
-   sortiere sie nach der Anzahl Zwischenstopps.
+   Explore possible connections and sort by number of stops.
   </p>
 
   <div class="grid">
 
    <div>
-    <label for="smartFrom">Abflug</label>
+    <label for="smartFrom">Departure</label>
     <select id="smartFrom" disabled></select>
    </div>
 
    <div>
-    <label for="smartTo">Ziel</label>
+    <label for="smartTo">Destination</label>
     <select id="smartTo" disabled></select>
    </div>
 
    <div>
     <label for="smartStops">
-     Maximale Zwischenstopps
+     Maximum stops
     </label>
 
     <select id="smartStops">
-     <option value="0">Direkt</option>
+     <option value="0">Direct</option>
      <option value="1">1</option>
      <option value="2" selected>2</option>
      <option value="3">3</option>
@@ -326,15 +324,15 @@ footer{
    </div>
 
    <div>
-    <label for="smartSort">Sortieren nach</label>
+    <label for="smartSort">Sort by</label>
 
     <select id="smartSort">
      <option value="fewest">
-      ✈️ Wenigste Zwischenstopps
+      ✈️ Fewest stops
      </option>
 
      <option value="most">
-      🌍 Meiste Zwischenstopps
+      🌍 Most stops
      </option>
     </select>
    </div>
@@ -343,7 +341,7 @@ footer{
 
   <div class="actions">
    <button id="smartSearch">
-    Routen suchen
+    Search routes
    </button>
   </div>
 
@@ -362,23 +360,23 @@ footer{
   <h2>🎲 Surprise Me</h2>
 
   <p class="hint">
-   Lass dich von möglichen Reisezielen überraschen.
+   Discover surprise destinations.
   </p>
 
   <div class="grid">
 
    <div>
-    <label for="surpriseFrom">Abflug</label>
+    <label for="surpriseFrom">Departure</label>
     <select id="surpriseFrom" disabled></select>
    </div>
 
    <div>
     <label for="surpriseStops">
-     Maximale Zwischenstopps
+     Maximum stops
     </label>
 
     <select id="surpriseStops">
-     <option value="0">Direkt</option>
+     <option value="0">Direct</option>
      <option value="1">1</option>
      <option value="2" selected>2</option>
      <option value="3">3</option>
@@ -391,7 +389,7 @@ footer{
 
   <div class="actions">
    <button id="surpriseSearch">
-    Überrasch mich!
+    Surprise me!
    </button>
   </div>
 
@@ -407,25 +405,24 @@ footer{
 
  <div class="panel">
 
-  <h2>🌍 Multi-City – Rundreise planen</h2>
+  <h2>🌍 Multi-City – Plan a round trip</h2>
 
   <p class="hint">
-   Entdecke mögliche Rundreisen mit Rückkehr
-   zum Startflughafen.
+   Explore round trips returning to your departure airport.
   </p>
 
   <div class="grid">
 
    <div>
     <label for="multiFrom">
-     Start- und Zielflughafen
+     Departure and return airport
     </label>
     <select id="multiFrom" disabled></select>
    </div>
 
    <div>
     <label for="multiStops">
-     Städte unterwegs
+     Cities along the way
     </label>
 
     <select id="multiStops">
@@ -440,7 +437,7 @@ footer{
 
   <div class="actions">
    <button id="multiSearch">
-    Rundreisen suchen
+    Search round trips
    </button>
   </div>
 
@@ -456,44 +453,44 @@ footer{
 
  <div class="panel">
 
-  <h2>🕒 Flugzeiten & Anschluss-Check</h2>
+  <h2>🕒 Flight Times & Connection Check</h2>
 
   <div id="radarStatus" class="status">
-   Radar-Daten werden geladen ...
+   Loading radar data ...
   </div>
 
   <div class="grid">
 
    <div>
-    <label for="radarFrom">Abflug</label>
+    <label for="radarFrom">Departure</label>
     <select id="radarFrom" disabled></select>
    </div>
 
    <div>
-    <label for="radarTo">Ziel</label>
+    <label for="radarTo">Destination</label>
     <select id="radarTo" disabled></select>
    </div>
 
    <div>
     <label for="radarDate">
-     Abflugdatum (optional)
+     Departure date (optional)
     </label>
     <input id="radarDate" type="date">
    </div>
 
    <div>
     <label for="radarStops">
-     Zwischenstopps
+     stops
     </label>
 
     <select id="radarStops">
-<option value="0">Direkt</option><option value="1">Bis zu 1</option><option value="2" selected>Bis zu 2</option>
+<option value="0">Direct</option><option value="1">Up to 1</option><option value="2" selected>Up to 2</option>
     </select>
    </div>
 
    <div>
     <label for="minimumConnection">
-     Mindest-Umsteigezeit (Minuten)
+     Minimum connection time (minutes)
     </label>
 
     <input
@@ -509,19 +506,17 @@ footer{
 
   <div class="actions">
    <button id="radarSearch">
-    Verbindungen suchen
+    Search connections
    </button>
   </div>
 
   <p class="hint">
-   Der Anschluss-Check ist eine Orientierung.
-   Verspätungen, Terminalwechsel und separate
-   Tickets können mehr Zeit erfordern.
+   The connection check is a guide. Delays, terminal changes and separate tickets may require more time.
   </p>
 
  </div>
 
- <div class="panel grid"><label><span id="flightSortLabel">Sortieren nach</span><select id="flightSort"><option value="departure">Departure time</option><option value="fromcity">Departure city</option><option value="fromcountry">Departure country</option><option value="tocity">Destination city</option><option value="tocountry">Destination country</option><option value="duration">Total duration</option><option value="stops">Stops</option></select></label><label><span id="flightOrderLabel">Reihenfolge</span><select id="flightOrder"><option value="1">Ascending</option><option value="-1">Descending</option></select></label></div><div id="radarResults"></div>
+ <div class="panel grid"><label><span id="flightSortLabel">Sort by</span><select id="flightSort"><option value="departure">Departure time</option><option value="fromcity">Departure city</option><option value="fromcountry">Departure country</option><option value="tocity">Destination city</option><option value="tocountry">Destination country</option><option value="duration">Total duration</option><option value="stops">Stops</option></select></label><label><span id="flightOrderLabel">Sort order</span><select id="flightOrder"><option value="1">Ascending</option><option value="-1">Descending</option></select></label></div><div id="radarResults"></div>
 
 </section>
 
@@ -530,11 +525,11 @@ footer{
   <h2>📅 Flight Calendar</h2>
   <p class="hint" id="calIntro"></p>
   <div class="cal-filters">
-   <div class="cal-field"><label id="calFromLabel" for="calFrom">Abflug</label><select id="calFrom"></select></div>
-   <div class="cal-field"><label id="calToLabel" for="calTo">Ziel</label><select id="calTo"></select></div>
-   <div class="cal-field"><label id="calStopsLabel" for="calStops">Max. Zwischenstopps</label><select id="calStops"><option value="0">Direkt</option><option value="1">Max. 1</option><option value="2">Max. 2</option></select></div>
-   <div class="cal-field"><label id="calMonthLabel" for="calendarMonth">Monat</label><select id="calendarMonth"></select></div>
-   <button type="button" id="calSearch">Flüge suchen</button>
+   <div class="cal-field"><label id="calFromLabel" for="calFrom">Departure</label><select id="calFrom"></select></div>
+   <div class="cal-field"><label id="calToLabel" for="calTo">Destination</label><select id="calTo"></select></div>
+   <div class="cal-field"><label id="calStopsLabel" for="calStops">Max. stops</label><select id="calStops"><option value="0">Direct</option><option value="1">Max. 1</option><option value="2">Max. 2</option></select></div>
+   <div class="cal-field"><label id="calMonthLabel" for="calendarMonth">Month</label><select id="calendarMonth"></select></div>
+   <button type="button" id="calSearch">Search flights</button>
   </div>
   <p id="calStatus" class="hint" role="status"></p>
   <h3 id="calMonthTitle" class="cal-month-title"></h3>
@@ -542,17 +537,17 @@ footer{
   <div id="calResults"></div>
  </div>
 </section>
-<section id="passport" class="tab-panel" hidden><div class="panel" id="passportApp">Mein Konto wird geladen …</div></section>
+<section id="passport" class="tab-panel" hidden><div class="panel" id="passportApp">Loading My Account …</div></section>
 <!-- FAVORITEN -->
 
 <section id="favorites" class="tab-panel" hidden>
 
  <div class="panel">
 
-  <h2>♡ Gespeicherte Routen</h2>
+  <h2>♡ Saved routes</h2>
 
   <p class="hint">
-   Deine Favoriten werden lokal im Browser gespeichert.
+   Your favorites are saved locally in your browser.
   </p>
 
   <div id="favoritesResults"></div>
@@ -565,15 +560,14 @@ footer{
 
 <section id="mapPanel" class="panel" hidden>
 
- <h2>🗺️ Routenkarte</h2>
+ <h2>🗺️ Route map</h2>
 
  <div id="mapStatus" class="hint"></div>
 
  <div id="map"></div>
 
  <p class="hint">
-  Die Linien zeigen ungefähre Verbindungen,
-  keine tatsächlichen Flugbahnen.
+  Lines show approximate connections, not actual flight paths.
  </p>
 
 </section>
@@ -581,25 +575,22 @@ footer{
 <footer>
 
  <p>
-  <strong>Wichtig:</strong>
-  Theoretische Routen sind keine Flugangebote.
-  Flugzeiten, Anschlüsse und AYCF-Sitzplätze
-  werden nicht garantiert.
+  <strong>Important:</strong>
+  Theoretical routes are not flight offers. Flight times, connections and AYCF seats are not guaranteed.
  </p>
 
  <p>
-  <strong>Buchungsfenster:</strong>
-  Frühestens 72 Stunden und spätestens
-  3 Stunden vor Abflug.
+  <strong>Booking window:</strong>
+  From 72 hours until 3 hours before departure.
  </p>
 
  <p>
-  FlyHopGo ist unabhängig von Wizz Air.
+  FlyHopGo is independent of Wizz Air.
 
   <a href="https://multipass.wizzair.com/"
      target="_blank"
      rel="noopener noreferrer">
-   Offizielles Wizz-Air-Portal
+   Official Wizz Air portal
   </a>
  </p>
 
@@ -675,7 +666,7 @@ async function getJSON(url) {
  try {
   data = await response.json();
  } catch {
-  throw Error("Ungültige Serverantwort");
+  throw Error("Invalid server response");
  }
 
  if (!response.ok) {
@@ -771,11 +762,11 @@ function routeScore(route) {
 /*
  ROUTENSUCHE
 
- Wichtig:
+ Important:
  Wir sammeln bis zum Limit verschiedene
  Routen und sortieren anschliessend.
 
- Damit "Meiste Zwischenstopps" auch
+ Damit "Most stops" auch
  längere Routen finden kann, durchsuchen
  wir nicht nur die kürzesten Verbindungen.
 */
@@ -863,7 +854,7 @@ function updateSmartTo() {
       Number($("smartStops").value)
      )
    : [],
-  "Zielflughafen wählen ..."
+  "Select destination airport ..."
  );
 }
 
@@ -880,11 +871,11 @@ function actionButtons(route) {
  return `<div class="actions">
 
   <button class="secondary" data-map="${encoded}">
-   🗺️ Karte
+   🗺️ Map
   </button>
 
   <button class="secondary" data-save="${encoded}">
-   ♡ Speichern
+   ♡ Save
   </button>
 
  </div>`;
@@ -908,7 +899,7 @@ function wireActions(root) {
    );
 
    saveFavorite(route);
-   btn.textContent = "✓ Gespeichert";
+   btn.textContent = "✓ Saved";
   };
  });
 }
@@ -921,8 +912,7 @@ function renderRouteCards(id,routes,heading) {
  if (!routes.length) {
   root.innerHTML = `
    <div class="panel">
-    Keine passenden Routen im geladenen
-    Streckennetz gefunden.
+    No matching routes found in the loaded network.
    </div>`;
 
   return;
@@ -935,15 +925,13 @@ function renderRouteCards(id,routes,heading) {
   <h2>${esc(heading)} (${routes.length})</h2>
 
   <p class="hint">
-   Die Routen basieren auf dem geladenen
-   Streckennetz. Flugzeiten und Buchbarkeit
-   sind nicht bestätigt.
+   Routes are based on the loaded network. Flight times and bookability are not confirmed.
   </p>
 
   <div id="${id}Cards"></div>
 
   <button id="${id}More" class="secondary">
-   Weitere anzeigen
+   Show more
   </button>
  `;
 
@@ -968,7 +956,7 @@ function renderRouteCards(id,routes,heading) {
      <h3>Route ${i+1}</h3>
 
      <span class="tag">
-      ${stops} Zwischenstopps
+      ${stops} stops
      </span>
 
      ${routeHTML(route)}
@@ -996,10 +984,10 @@ function renderRouteCards(id,routes,heading) {
  SMARTTRIP – NEUE SORTIERUNG
 
  fewest:
- Wenigste Zwischenstopps zuerst.
+ Fewest stops zuerst.
 
  most:
- Meiste Zwischenstopps zuerst.
+ Most stops zuerst.
 
  Die Sortierung ist jetzt tatsächlich
  mit dem Dropdown verbunden.
@@ -1011,7 +999,7 @@ $("smartSearch").onclick = () => {
 
  if (!from || !to) {
   $("smartResults").textContent =
-   "Bitte Start und Ziel wählen.";
+   "Please select departure and destination.";
 
   return;
  }
@@ -1035,7 +1023,7 @@ $("smartSearch").onclick = () => {
  renderRouteCards(
   "smartResults",
   routes,
-  "Mögliche SmartTrip-Routen"
+  "Possible SmartTrip routes"
  );
 };
 
@@ -1056,7 +1044,7 @@ $("surpriseSearch").onclick = () => {
 
  if (!from) {
   $("surpriseResults").textContent =
-   "Bitte einen Abflughafen wählen.";
+   "Please select a departure airport.";
 
   return;
  }
@@ -1086,7 +1074,7 @@ $("surpriseSearch").onclick = () => {
  renderRouteCards(
   "surpriseResults",
   routes,
-  "Deine Überraschungsziele"
+  "Your surprise destinations"
  );
 };
 
@@ -1138,7 +1126,7 @@ $("multiSearch").onclick = () => {
 
  if (!start) {
   $("multiResults").textContent =
-   "Bitte Startflughafen wählen.";
+   "Please select a departure airport.";
 
   return;
  }
@@ -1151,7 +1139,7 @@ $("multiSearch").onclick = () => {
  renderRouteCards(
   "multiResults",
   cycles,
-  "Mögliche Rundreisen"
+  "Possible round trips"
  );
 };
 
@@ -1191,7 +1179,7 @@ function saveFavorite(route) {
   );
 
  } catch {
-  alert("Favorit konnte nicht gespeichert werden.");
+  alert("Could not save favorite.");
  }
 }
 
@@ -1201,7 +1189,7 @@ function renderFavorites() {
 
  if (!items.length) {
   root.textContent =
-   "Noch keine Routen gespeichert.";
+   "No saved routes yet.";
 
   return;
  }
@@ -1216,13 +1204,13 @@ function renderFavorites() {
     <button
      class="secondary"
      data-map="${esc(encodeURIComponent(JSON.stringify(route)))}">
-     🗺️ Karte
+     🗺️ Map
     </button>
 
     <button
      class="secondary"
      data-delete="${i}">
-     Löschen
+     Delete
     </button>
 
    </div>
@@ -1254,7 +1242,7 @@ function renderFavorites() {
 /* DATUM UND UHRZEIT */
 
 function formatStamp(value) {
- if (!value) return "Nicht angegeben";
+ if (!value) return "Not specified";
 
  const d = new Date(value);
 
@@ -1262,10 +1250,10 @@ function formatStamp(value) {
   return String(value);
  }
 
- const date = new Intl.DateTimeFormat("de-CH",{
+ const date = new Intl.DateTimeFormat("en-GB",{
   timeZone:"Europe/Zurich",
   day:"2-digit",
-  month:"2-digit",
+  month:"short",
   year:"numeric"
  }).format(d);
 
@@ -1273,35 +1261,35 @@ function formatStamp(value) {
   timeZone:"Europe/Zurich",
   hour:"2-digit",
   minute:"2-digit",
-  hour12:true
+  hour12:false
  }).format(d);
 
  return `${date}, ${time}`;
 }
 
 function formatPeriod(value) {
- if (!value) return "Nicht angegeben";
+ if (!value) return "Not specified";
 
  return String(value);
 }
 
 function minutesText(value) {
  if (value == null || value === "") {
-  return "Nicht angegeben";
+  return "Not specified";
  }
 
  const n = Number(value);
 
  if (!Number.isFinite(n) || n < 0) {
-  return "Nicht angegeben";
+  return "Not specified";
  }
 
  const hours = Math.floor(n/60);
  const minutes = Math.round(n%60);
 
  return (
-  (hours ? hours+" Std. " : "") +
-  minutes+" Min."
+  (hours ? hours+" h " : "") +
+  minutes+" min"
  );
 }
 
@@ -1315,8 +1303,8 @@ function connectionCheck(value,minimum) {
  ) {
   return {
    cls:"warn",
-   label:"Nicht prüfbar",
-   detail:"Umsteigezeit fehlt"
+   label:"Cannot verify",
+   detail:"Connection time missing"
   };
  }
 
@@ -1325,26 +1313,26 @@ function connectionCheck(value,minimum) {
  if (n < minimum) {
   return {
    cls:"bad",
-   label:"Kritisch",
+   label:"Critical",
    detail:
-    `${minutesText(n)} – unter deinem Mindestwert von ${minimum} Min.`
+    `${minutesText(n)} – below your minimum of ${minimum} min`
   };
  }
 
  if (n < minimum+30) {
   return {
    cls:"warn",
-   label:"Knapp",
+   label:"Tight",
    detail:
-    `${minutesText(n)} – wenig Puffer`
+    `${minutesText(n)} – limited buffer`
   };
  }
 
  return {
   cls:"good",
-  label:"Mehr Puffer",
+  label:"More buffer",
   detail:
-   `${minutesText(n)} – zeitlicher Puffer vorhanden`
+   `${minutesText(n)} – time buffer available`
  };
 }
 
@@ -1358,7 +1346,7 @@ function updateRadarTo() {
   from
    ? ["__any__", ...radarNames.keys()].filter(x => x !== from || x === "__any__")
    : [],
-  "Zielflughafen wählen ..."
+  "Select destination airport ..."
  );
 }
 
@@ -1372,7 +1360,7 @@ async function loadRadar() {
   ]);
 
   if (!Array.isArray(data.nodes)) {
-   throw Error("Flughafenliste fehlt");
+   throw Error("Airport list missing");
   }
 
   for (const node of data.nodes) {
@@ -1394,7 +1382,7 @@ async function loadRadar() {
   selectFill(
    "radarFrom",
    ["__any__", ...radarNames.keys()],
-   "Abflug wählen ..."
+   "Select departure ..."
   );
 
   updateRadarTo();
@@ -1402,18 +1390,18 @@ async function loadRadar() {
   refreshSelects();
 
   $("radarStatus").innerHTML = `
-   <strong>Zeitraum:</strong>
+   <strong>Period:</strong>
    ${esc(formatPeriod(status.period))}
 
    <div>
-    <strong>Letzte Aktualisierung:</strong>
+    <strong>Last updated:</strong>
     ${esc(formatStamp(status.updatedAt))}
    </div>
   `;
 
  } catch(error) {
   $("radarStatus").textContent =
-   "Radar derzeit nicht verfügbar: "+
+   "Radar currently unavailable: "+
    error.message;
  }
 }
@@ -1432,7 +1420,7 @@ function getArrivalDate(leg) {
  const date = getLegDate(leg);
 
  if (!date || !leg.dep || !leg.arr) {
-  return "Datum nicht verfügbar";
+  return "Date unavailable";
  }
 
  const dep = String(leg.dep).match(
@@ -1444,7 +1432,7 @@ function getArrivalDate(leg) {
  );
 
  if (!dep || !arr) {
-  return "Datum nicht verfügbar";
+  return "Date unavailable";
  }
 
  const departureMinutes =
@@ -1467,7 +1455,7 @@ function getArrivalDate(leg) {
  );
 
  if (Number.isNaN(d.getTime())) {
-  return "Datum nicht verfügbar";
+  return "Date unavailable";
  }
 
  d.setUTCDate(
@@ -1505,8 +1493,7 @@ function renderConnections(data) {
  if (!filtered.length) {
   root.innerHTML = `
    <div class="panel">
-    Keine Verbindungen im gelieferten
-    Datenzeitraum gefunden.
+    No connections found in the available data period.
    </div>`;
 
   return;
@@ -1519,11 +1506,11 @@ function renderConnections(data) {
 
  let html = `
   <h2>
-   ${filtered.length} mögliche Verbindungen
+   ${filtered.length} possible connections
   </h2>
 
   <div class="status">
-   <strong>Datenzeitraum:</strong>
+   <strong>Data period:</strong>
    ${esc(formatPeriod(data.period))}
   </div>
  `;
@@ -1545,16 +1532,16 @@ function renderConnections(data) {
   );
 
   const rank = checks.some(x => x.cls === "bad")
-   ? "Kritischer Anschluss"
+   ? "Critical connection"
    : checks.some(x => x.cls === "warn")
-    ? "Anschluss prüfen"
-    : "Mehr zeitlicher Puffer";
+    ? "Check connection"
+    : "More connection time";
 
   html += `
    <article class="result">
 
     <h3>
-     Verbindung ${i+1} · ${esc(rank)}
+     Connection ${i+1} · ${esc(rank)}
     </h3>
 
     <p>
@@ -1564,11 +1551,11 @@ function renderConnections(data) {
     </p>
 
     <span class="tag">
-     ${legs.length-1} Zwischenstopps
+     ${legs.length-1} stops
     </span>
 
     <span class="tag">
-     Gesamtdauer:
+     Total duration:
      ${esc(minutesText(c.totalMin))}
     </span>
   `;
@@ -1580,26 +1567,26 @@ function renderConnections(data) {
     <div class="leg">
 
      <strong>
-      Flug ${j+1}:
+      Flight ${j+1}:
       ${esc(label(norm(leg.from)))}
       →
       ${esc(label(norm(leg.to)))}
      </strong>
 
      <p>
-      <strong>Abflug:</strong>
-      ${esc(getLegDate(leg) || "Datum unbekannt")}
-      · ${esc(leg.dep || "Zeit unbekannt")}
+      <strong>Departure:</strong>
+      ${esc(getLegDate(leg) || "Date unknown")}
+      · ${esc(leg.dep || "Time unknown")}
      </p>
 
      <p>
-      <strong>Ankunft:</strong>
+      <strong>Arrival:</strong>
       ${esc(arrivalDate)}
-      · ${esc(leg.arr || "Zeit unbekannt")}
+      · ${esc(leg.arr || "Time unknown")}
      </p>
 
      <p class="hint">
-      Flugdauer:
+      Flight duration:
       ${esc(minutesText(leg.durMin))}
      </p>
 
@@ -1612,7 +1599,7 @@ function renderConnections(data) {
     html += `
      <p class="${check.cls}">
       <strong>
-       ⏱ Anschluss-Check:
+       ⏱ Connection check:
        ${esc(check.label)}
       </strong>
 
@@ -1630,16 +1617,14 @@ function renderConnections(data) {
   html += `
    <p class="notice">
     ${data.estimated
-     ? "Geschätzte Flugzeiten. "
+     ? "Estimated flight times. "
      : ""}
 
-    Kein garantierter Anschluss oder
-    AYCF-Sitzplatz.
+    No guaranteed connection or AYCF seat.
 
-    Bitte alle Teilstrecken einzeln prüfen.
+    Please check each flight individually.
 
-    Fehlende Ankunftsdaten können nur
-    näherungsweise berechnet werden.
+    Missing arrival data can only be estimated.
    </p>
 
    <div class="actions">
@@ -1647,14 +1632,14 @@ function renderConnections(data) {
     <button
      class="secondary"
      data-map="${esc(encodeURIComponent(JSON.stringify(route)))}">
-     🗺️ Karte
+     🗺️ Map
     </button>
 
     <a class="btn"
      href="https://multipass.wizzair.com/"
      target="_blank"
      rel="noopener noreferrer">
-     Bei Wizz Air prüfen
+     Check with Wizz Air
     </a>
 
    </div>
@@ -1663,9 +1648,9 @@ function renderConnections(data) {
   `;
  }
 
- root.innerHTML = html + (filtered.length>flightLimit?'<button id="moreFlights">Weitere anzeigen</button>':'');
+ root.innerHTML = html + (filtered.length>flightLimit?'<button id="moreFlights">Show more</button>':'');
  if($("moreFlights")) $("moreFlights").onclick=()=>{flightLimit+=40;renderConnections(data);};
- if(data.partial) root.insertAdjacentHTML("afterbegin","<p class=notice>Teilergebnis: begrenzte Radar-Abfrage. Weitere Flüge können existieren.</p>");
+ if(data.partial) root.insertAdjacentHTML("afterbegin","<p class=notice>Partial result: limited radar query. Other flights may exist.</p>");
 
  wireActions(root);
 }
@@ -1678,7 +1663,7 @@ $("radarSearch").onclick = async () => {
 
  if (!from || !to) {
   $("radarResults").textContent =
-   "Bitte Start und Ziel wählen.";
+   "Please select departure and destination.";
 
   return;
  }
@@ -1688,7 +1673,7 @@ $("radarSearch").onclick = async () => {
  button.disabled = true;
 
  $("radarResults").textContent =
-  "Verbindungen werden gesucht ...";
+  "Searching connections ...";
 
  try {
   const params = new URLSearchParams({
@@ -1705,7 +1690,7 @@ $("radarSearch").onclick = async () => {
 
  } catch(error) {
   $("radarResults").textContent =
-   "Fehler: "+error.message;
+   "Error: "+error.message;
 
  } finally {
   button.disabled = false;
@@ -1715,11 +1700,11 @@ $("radarSearch").onclick = async () => {
 for(const id of ["flightSort","flightOrder","radarDate"]) $(id).addEventListener("change",()=>{flightLimit=40;if(lastFlights)renderConnections(lastFlights);});
 // Independent flight calendar; no changes to Passport.
 let calData=null, calDay='', calLimit=40;
-const calT=(de,en)=>document.documentElement.lang.toLowerCase().startsWith('en')?en:de;
+const calT=(de,en)=>en;
 function flightSortLabels(){
- $('flightSortLabel').textContent=calT('Sortieren nach','Sort by');
- $('flightOrderLabel').textContent=calT('Reihenfolge','Sort order');
- const labels=[['Abflugzeit','Departure time'],['Abflugort','Departure city'],['Abflugland','Departure country'],['Zielort','Destination city'],['Zielland','Destination country'],['Gesamtreisezeit','Total duration'],['Zwischenstopps','Stops']];
+ $('flightSortLabel').textContent=calT('Sort by','Sort by');
+ $('flightOrderLabel').textContent=calT('Sort order','Sort order');
+ const labels=[['Abflugzeit','Departure time'],['Abflugort','Departure city'],['Abflugland','Departure country'],['Zielort','Destination city'],['Zielland','Destination country'],['Gesamtreisezeit','Total duration'],['stops','Stops']];
  labels.forEach(([de,en],i)=>$('flightSort').options[i].textContent=calT(de,en));
  $('flightOrder').options[0].textContent=calT('↑ Aufsteigend','↑ Ascending');
  $('flightOrder').options[1].textContent=calT('↓ Absteigend','↓ Descending');
@@ -1728,7 +1713,7 @@ flightSortLabels();
 new MutationObserver(flightSortLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 function calMonths(){
  const el=$('calendarMonth'), old=el.value, now=new Date();
- const fmt=new Intl.DateTimeFormat(calT('de-CH','en-GB'),{month:'long',year:'numeric'});
+ const fmt=new Intl.DateTimeFormat(calT('en-GB','en-GB'),{month:'long',year:'numeric'});
  el.replaceChildren();
  for(let i=0;i<2;i++){
   const d=new Date(now.getFullYear(),now.getMonth()+i,1);
@@ -1739,9 +1724,9 @@ function calMonths(){
 }
 function calLabels(){
  calMonths();
- for(const [i,de,en] of [[0,'Direkt','Direct'],[1,'Max. 1','Max. 1'],[2,'Max. 2','Max. 2']]) $('calStops').options[i].textContent=calT(de,en);
+ for(const [i,de,en] of [[0,'Direct','Direct'],[1,'Max. 1','Max. 1'],[2,'Max. 2','Max. 2']]) $('calStops').options[i].textContent=calT(de,en);
  $('calIntro').textContent=calT('Flugplanübersicht. Keine garantierten AYCF-Sitzplätze.','Flight schedule. No guaranteed AYCF seats.');
- for(const [id,de,en] of [['calFromLabel','Abflug','Departure'],['calToLabel','Ziel','Destination'],['calStopsLabel','Max. Zwischenstopps','Max. stops'],['calMonthLabel','Monat','Month'],['calSearch','Flüge suchen','Search flights']]) $(id).textContent=calT(de,en);
+ for(const [id,de,en] of [['calFromLabel','Departure','Departure'],['calToLabel','Destination','Destination'],['calStopsLabel','Max. stops','Max. stops'],['calMonthLabel','Month','Month'],['calSearch','Search flights','Search flights']]) $(id).textContent=calT(de,en);
 }
 function calOptions(){
  for(const id of ['calFrom','calTo']){
@@ -1757,7 +1742,7 @@ function calRender(){
  const month=$('calendarMonth').value, root=$('calendarDays');root.replaceChildren();
  if(!/^\d{4}-\d{2}$/.test(month))return;
  const [y,m]=month.split('-').map(Number), counts=new Map();
- $('calMonthTitle').textContent=new Intl.DateTimeFormat(calT('de-CH','en-GB'),{month:'long',year:'numeric'}).format(new Date(y,m-1,1));
+ $('calMonthTitle').textContent=new Intl.DateTimeFormat(calT('en-GB','en-GB'),{month:'long',year:'numeric'}).format(new Date(y,m-1,1));
  for(const c of calData?.connections||[]){const d=calDate(c);counts.set(d,(counts.get(d)||0)+1);}
  for(const name of calT(['Mo','Di','Mi','Do','Fr','Sa','So'],['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])){const e=document.createElement('strong');e.textContent=name;root.append(e);}
  for(let i=0;i<(new Date(y,m-1,1).getDay()+6)%7;i++)root.append(document.createElement('span'));
@@ -1772,28 +1757,28 @@ function calRender(){
  const out=$('calResults');out.replaceChildren();if(!calDay||!calData)return;
  const rows=calData.connections.filter(c=>calDate(c)===calDay).sort((a,b)=>String(a.legs[0].dep||'').localeCompare(String(b.legs[0].dep||'')));
  const h=document.createElement('h3');h.textContent=calDay+' · '+rows.length+calT(' geladene Verbindungen',' loaded connections');out.append(h);
- if(!rows.length){const p=document.createElement('p');p.textContent=calT('Keine Daten für diesen Tag gefunden. Das bedeutet nicht, dass keine Flüge existieren.','No data found for this day; flights may still exist.');out.append(p);}
+ if(!rows.length){const p=document.createElement('p');p.textContent=calT('Keine Daten für diesen Tag gefunden. Das bedeutet nicht, dass keine flights existieren.','No data found for this day; flights may still exist.');out.append(p);}
  for(const c of rows.slice(0,calLimit)){
   const item=document.createElement('div');item.className='panel';
   for(const leg of c.legs){const p=document.createElement('p');p.textContent=(leg.from||'?')+' → '+(leg.to||'?')+' · '+(leg.dep||'—')+((leg.arr && !['—','–','-'].includes(String(leg.arr).trim()) && String(leg.arr).trim())?' – '+leg.arr:'');item.append(p);}
-  const info=document.createElement('small');info.textContent=(c.legs.length-1)+calT(' Zwischenstopps',' stops')+(Number(c.totalMin)>0?' · '+minutesText(c.totalMin):'');item.append(info);
+  const info=document.createElement('small');info.textContent=(c.legs.length-1)+calT(' stops',' stops')+(Number(c.totalMin)>0?' · '+minutesText(c.totalMin):'');item.append(info);
   const first=c.legs[0],stamp=first.depUtc||first.departureUtc; if(typeof stamp==='string'&&/Z$|[+-]\d{2}:\d{2}$/.test(stamp)){const hours=(Date.parse(stamp)-Date.now())/3600000;const p=document.createElement('p');p.textContent=hours>=3&&hours<=72?calT('Im AYCF-Buchungsfenster – Sitzplätze prüfen','Within AYCF booking window – check seats'):calT('Ausserhalb des AYCF-Buchungsfensters','Outside AYCF booking window');item.append(p);}
   out.append(item);
  }
- if(rows.length>calLimit){const b=document.createElement('button');b.textContent=calT('Weitere anzeigen','Show more');b.onclick=()=>{calLimit+=40;calRender();};out.append(b);}
+ if(rows.length>calLimit){const b=document.createElement('button');b.textContent=calT('Show more','Show more');b.onclick=()=>{calLimit+=40;calRender();};out.append(b);}
 }
 function calReset(){calData=null;calDay='';$('calStatus').textContent='';calRender();}
 $('calSearch').onclick=async()=>{
- const btn=$('calSearch');btn.disabled=true;calReset();$('calStatus').textContent=calT('Flüge werden gesucht …','Searching flights …');
+ const btn=$('calSearch');btn.disabled=true;calReset();$('calStatus').textContent=calT('flights werden gesucht …','Searching flights …');
  const fields=['calFrom','calTo','calStops','calendarMonth'];fields.forEach(id=>$(id).disabled=true);
  try{
  const from=$('calFrom').value,to=$('calTo').value,stops=$('calStops').value;
  if(from===to&&from!=='__any__')throw Error(calT('Bitte verschiedene Flughäfen wählen.','Choose different airports.'));
  const data=await getJSON('/api/radar/search?'+new URLSearchParams({from,to,stops}));
  calData={...data,connections:(data.connections||[]).filter(c=>Array.isArray(c.legs)&&c.legs.length>0&&c.legs.length<=Number(stops)+1)};
- $('calStatus').textContent=calT('Geladene Verbindungen: ','Loaded connections: ')+calData.connections.length+(data.partial?calT(' · Teilergebnis: begrenzte Radar-Abfrage.',' · Partial result: limited Radar query.'):'')+calT(' · Nur verfügbarer Datenzeitraum. AYCF: 72–3 Stunden vor Abflug.',' · Available data period only. AYCF: 72–3 hours before departure.');
+ $('calStatus').textContent=calT('Geladene Verbindungen: ','Loaded connections: ')+calData.connections.length+(data.partial?calT(' · Teilergebnis: begrenzte Radar-Abfrage.',' · Partial result: limited Radar query.'):'')+calT(' · Nur verfügbarer Data period. AYCF: 72–3 hours vor Departure.',' · Available data period only. AYCF: 72–3 hours before departure.');
  calRender();
- }catch(e){$('calStatus').textContent=calT('Fehler: ','Error: ')+e.message;}
+ }catch(e){$('calStatus').textContent=calT('Error: ','Error: ')+e.message;}
  finally{btn.disabled=false;fields.forEach(id=>$(id).disabled=false);}
 };
 for(const id of ['calFrom','calTo','calStops'])$(id).onchange=calReset;
@@ -1831,7 +1816,7 @@ async function geocode(city) {
 
  if (!response.ok) {
   throw Error(
-   "Kartendienst nicht erreichbar"
+   "Map service unreachable"
   );
  }
 
@@ -1839,7 +1824,7 @@ async function geocode(city) {
 
  if (!data.length) {
   throw Error(
-   "Ort nicht gefunden: "+city
+   "Location not found: "+city
   );
  }
 
@@ -1859,7 +1844,7 @@ async function showMap(route) {
  $("mapPanel").hidden = false;
 
  $("mapStatus").textContent =
-  "Karte wird geladen ...";
+  "Loading map ...";
 
  $("mapPanel").scrollIntoView({
   behavior:"smooth"
@@ -1867,7 +1852,7 @@ async function showMap(route) {
 
  if (typeof L === "undefined") {
   $("mapStatus").textContent =
-   "Kartenbibliothek nicht geladen.";
+   "Map library not loaded.";
 
   return;
  }
@@ -1947,7 +1932,7 @@ async function showMap(route) {
  } catch(error) {
   if (request === mapRequest) {
    $("mapStatus").textContent =
-    "Kartenfehler: "+
+    "Map error: "+
     error.message;
   }
  }
@@ -1963,7 +1948,7 @@ async function loadRoutes() {
 
   if (!Array.isArray(data.routes)) {
    throw Error(
-    "Ungültige Routenliste"
+    "Invalid route list"
    );
   }
 
@@ -2015,21 +2000,21 @@ async function loadRoutes() {
    selectFill(
     id,
     departures,
-    "Abflughafen wählen ..."
+    "Select departure airport ..."
    );
   }
 
   updateSmartTo();
 
   $("globalStatus").textContent =
-   `✓ ${data.routes.length} Strecken geladen · `+
-   `Stand: ${data.updated || "unbekannt"}`;
+   `✓ ${data.routes.length} routes loaded · `+
+   `Updated: ${data.updated || "unknown"}`;
 
   refreshSelects();
 
  } catch(error) {
   $("globalStatus").textContent =
-   "Strecken konnten nicht geladen werden: "+
+   "Could not load routes: "+
    error.message;
  }
 }
@@ -2046,6 +2031,6 @@ Promise.allSettled([
 
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-(async()=>{const id=new URLSearchParams(location.search).get("traveller");if(!id||!/^[0-9a-f-]{36}$/i.test(id))return;try{const cfg=await fetch("/api/config").then(r=>r.json());const db=supabase.createClient(cfg.url,cfg.key);const {data}=await db.from("passport_public").select("nickname,home").eq("user_id",id).eq("public_profile",true).maybeSingle();const p=document.createElement("section");p.className="panel";p.textContent=data?"FlyHopGo Reiseprofil: "+data.nickname+" · "+data.home:"Reiseprofil nicht öffentlich verfügbar.";document.querySelector("main").prepend(p);}catch(e){console.warn(e);}})();
+(async()=>{const id=new URLSearchParams(location.search).get("traveller");if(!id||!/^[0-9a-f-]{36}$/i.test(id))return;try{const cfg=await fetch("/api/config").then(r=>r.json());const db=supabase.createClient(cfg.url,cfg.key);const {data}=await db.from("passport_public").select("nickname,home").eq("user_id",id).eq("public_profile",true).maybeSingle();const p=document.createElement("section");p.className="panel";p.textContent=data?"FlyHopGo travel profile: "+data.nickname+" · "+data.home:"Travel profile is not publicly available.";document.querySelector("main").prepend(p);}catch(e){console.warn(e);}})();
 </script><script src="/static/passport-extra.js"></script><script src="/static/passport.js"></script></body>
 </html>
