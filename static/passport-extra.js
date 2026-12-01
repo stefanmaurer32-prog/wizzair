@@ -1,6 +1,6 @@
 
 window.setupPassportV12 = function({
-    root, db, user, flights, openTab, shareImage, drawAwardQR
+    root, db, user, flights, openTab, shareImage, drawAwardQR, initialTab
 }) {
     const uid = user.id;
 
@@ -13,17 +13,17 @@ window.setupPassportV12 = function({
     }[c]));
 
     const menus = [
-        ['profile', '👤 Mein Profil'],
-        ['plan', '📅 Reiseplanung'],
-        ['favorite', '♡ Favoriten'],
+        ['profile', '👤 My Profile'],
+        ['plan', '📅 Trip Planner'],
+        ['favorite', '♡ Favorites'],
         ['bucket', '🎯 Bucket List'],
-        ['diary', '📸 Reisetagebuch'],
-        ['boarding', '🎫 Boardingpässe'],
-        ['records', '🥇 Rekorde'],
+        ['diary', '📸 Travel Diary'],
+        ['boarding', '🎫 Boarding Passes'],
+        ['records', '🥇 Records'],
         ['wrapped', '🎉 Wrapped'],
         ['community', '👥 Community'],
-        ['ranking', '📊 Rangliste'],
-        ['reminder', '🔔 Erinnerungen']
+        ['ranking', '📊 Leaderboard'],
+        ['reminder', '🔔 Reminders']
     ];
 
     const q = id => root.querySelector('#' + id);
@@ -80,7 +80,7 @@ window.setupPassportV12 = function({
                 'application/pdf'
             ].includes(f.type)
         ) {
-            throw Error('Nur JPG, PNG, WebP oder PDF bis 2 MB.');
+            throw Error('Only JPG, PNG, WebP or PDF up to 2 MB.');
         }
 
         return await new Promise((res, rej) => {
@@ -118,7 +118,7 @@ window.setupPassportV12 = function({
     const airportField = (n, l) =>
         `<label>${l}
             <select name="${n}" required disabled>
-                <option value="">Flughäfen werden geladen …</option>
+                <option value="">Loading airports …</option>
             </select>
         </label>`;
 
@@ -190,8 +190,8 @@ window.setupPassportV12 = function({
             el.replaceChildren(
                 new Option(
                     values.length
-                        ? 'Flughafen auswählen …'
-                        : 'Flughafenliste nicht verfügbar – erneut öffnen',
+                        ? 'Select airport …'
+                        : 'Airport list unavailable – reopen this section',
                     ''
                 )
             );
@@ -213,50 +213,50 @@ window.setupPassportV12 = function({
 
     const schemas = {
         plan:
-            airportField('origin', 'Abflugflughafen') +
-            airportField('destination', 'Zielflughafen') +
+            airportField('origin', 'Departure airport') +
+            airportField('destination', 'Destination airport') +
             field(
                 'departure',
-                'Abflugzeit (Zeitzone dieses Geräts)',
+                'Departure time (device time zone)',
                 'datetime-local',
                 'required'
             ) +
             `<label>Status
                 <select name="status">
-                    <option>Geplant</option>
-                    <option>Gebucht</option>
+                    <option>Planned</option>
+                    <option>Booked</option>
                 </select>
             </label>`,
 
         favorite:
-            airportField('origin', 'Abflugflughafen') +
-            airportField('destination', 'Zielflughafen'),
+            airportField('origin', 'Departure airport') +
+            airportField('destination', 'Destination airport'),
 
         bucket:
-            airportField('destination', 'Wunschflughafen'),
+            airportField('destination', 'Dream destination'),
 
         diary:
-            field('title', 'Titel', 'text', 'required') +
-            `<label>Notizen
+            field('title', 'Title', 'text', 'required') +
+            `<label>Notes
                 <textarea name="notes" maxlength="3000"></textarea>
             </label>` +
             field(
-                'file', 'Foto', 'file',
+                'file', 'Photo', 'file',
                 'accept="image/jpeg,image/png,image/webp"'
             ),
 
         boarding:
-            field('title', 'Flug / Titel', 'text', 'required') +
+            field('title', 'Flight / Title', 'text', 'required') +
             field(
-                'file', 'Bordkarte', 'file',
+                'file', 'Boarding pass', 'file',
                 'required accept="image/jpeg,image/png,image/webp,application/pdf"'
             ),
 
         reminder:
-            field('title', 'Erinnerung', 'text', 'required') +
+            field('title', 'Reminder', 'text', 'required') +
             field(
                 'departure',
-                'Zeitpunkt (Gerätezeit)',
+                'Date and time (device time zone)',
                 'datetime-local',
                 'required'
             )
@@ -274,12 +274,12 @@ window.setupPassportV12 = function({
             <h3>${E(menus.find(m => m[0] === kind)[1])}</h3>
 
             ${kind === 'reminder'
-                ? '<p>Erinnerungen im Konto, kein Hintergrundversand.</p>'
+                ? '<p>Reminders are visible in your account; no background notifications.</p>'
                 : ''}
 
             <form>
                 ${schemas[kind]}
-                <button>Speichern</button>
+                <button>Save</button>
             </form>
 
             <div class="v12-list"></div>
@@ -299,12 +299,12 @@ window.setupPassportV12 = function({
                 (!d.origin || !d.destination || d.origin === d.destination)
             ) {
                 throw Error(
-                    'Bitte zwei unterschiedliche Flughäfen auswählen.'
+                    'Please select two different airports.'
                 );
             }
 
             if (kind === 'bucket' && !d.destination) {
-                throw Error('Bitte einen Wunschflughafen auswählen.');
+                throw Error('Please select a destination.');
             }
 
             if (kind === 'favorite') {
@@ -345,9 +345,9 @@ window.setupPassportV12 = function({
 
                 <p>${E(
                     d.departure
-                        ? new Date(d.departure).toLocaleString('de-CH')
+                        ? new Date(d.departure).toLocaleString('en-GB')
                         : ''
-                )} ${E(d.status || '')}</p>
+                )} ${E(({Geplant:'Planned',Gebucht:'Booked'})[d.status] || d.status || '')}</p>
             `;
 
             if (kind === 'plan') {
@@ -358,17 +358,17 @@ window.setupPassportV12 = function({
 
                 info.textContent =
                     hours > 72
-                        ? 'Buchungsfenster in ' +
-                          Math.ceil(hours - 72) + ' Stunden'
+                        ? 'Booking window opens in ' +
+                          Math.ceil(hours - 72) + ' hours'
                         : hours >= 3
-                            ? 'AYCF-Buchungsfenster offen – Sitzplätze prüfen'
-                            : 'Buchungsfenster geschlossen';
+                            ? 'AYCF booking window open – check seats'
+                            : 'Booking window closed';
 
                 a.append(info);
 
                 const b = document.createElement('button');
 
-                b.textContent = '📘 In Passport übernehmen';
+                b.textContent = '📘 Add to Passport';
 
                 b.onclick = () => {
                     openTab('passport');
@@ -389,7 +389,7 @@ window.setupPassportV12 = function({
             if (validFile(d.file)) {
                 const b = document.createElement('button');
 
-                b.textContent = 'Datei öffnen / speichern';
+                b.textContent = 'Open / save file';
 
                 b.onclick = () =>
                     saveFile(d.file, d.filename || 'datei');
@@ -399,10 +399,10 @@ window.setupPassportV12 = function({
 
             const del = document.createElement('button');
 
-            del.textContent = 'Löschen';
+            del.textContent = 'Delete';
 
             del.onclick = safe(async () => {
-                if (confirm('Eintrag löschen?')) {
+                if (confirm('Delete entry?')) {
                     await remove(row.id);
                     await list(kind);
                 }
@@ -419,26 +419,28 @@ window.setupPassportV12 = function({
         const p = q('v12-profile');
         const old = (await items('profile'))[0];
         const d = old?.data || {};
+        const accountSettings = root.querySelector('#passport-panel-settings');
+        if (accountSettings) accountSettings.remove();
 
         p.innerHTML =
-            '<h3>Mein Profil</h3><form>' +
+            '<h3>My Profile</h3><form>' +
 
             field(
                 'nickname',
-                'Benutzername',
+                'Username',
                 'text',
                 'required maxlength="60"'
             ) +
 
-            `<label>Heimatflughafen
+            `<label>Home Airport
                 <select name="home">
-                    <option value="">Flughafen auswählen …</option>
+                    <option value="">Select airport …</option>
                 </select>
             </label>` +
 
             field(
                 'file',
-                'Privates Profilbild',
+                'Private profile photo',
                 'file',
                 'accept="image/jpeg,image/png,image/webp"'
             ) +
@@ -446,20 +448,21 @@ window.setupPassportV12 = function({
             `<label>
                 <input style="width:auto"
                     type="checkbox" name="public_profile">
-                Öffentliches Profil
+                Public profile
             </label>
 
             <label>
                 <input style="width:auto"
                     type="checkbox" name="ranking">
-                Rangliste (freiwillig)
+                Leaderboard (optional)
             </label>
 
-            <button>Speichern</button>
+            <button>Save</button>
             </form>
 
             <div id="v12-profile-link"></div>`;
 
+        if (accountSettings) { accountSettings.hidden = false; p.append(accountSettings); }
         const f = p.querySelector('form');
 
         f.elements.nickname.value = d.nickname || '';
@@ -520,7 +523,7 @@ window.setupPassportV12 = function({
 
         if (!airports.size) {
             home.options[0].textContent =
-                'Flughafenliste nicht verfügbar – erneut öffnen';
+                'Airport list unavailable – reopen this section';
         }
 
         for (const k of ['public_profile', 'ranking']) {
@@ -587,12 +590,12 @@ window.setupPassportV12 = function({
             )[0];
 
         p.innerHTML =
-            '<h3>Persönliche Rekorde</h3>' +
+            '<h3>Personal Records</h3>' +
 
             [
-                ['Längster Flug', best('km', -1), 'km'],
-                ['Kürzester Flug', best('km', 1), 'km'],
-                ['Günstigster erfasster Flug', best('cost', 1), 'cost']
+                ['Longest flight', best('km', -1), 'km'],
+                ['Shortest flight', best('km', 1), 'km'],
+                ['Cheapest recorded flight', best('cost', 1), 'cost']
             ].map(([l, f, k]) => `
                 <p>${l}: ${
                     f
@@ -612,7 +615,7 @@ window.setupPassportV12 = function({
         p.innerHTML = `
             <h3>FlyHopGo Wrapped</h3>
             <select></select>
-            <button>Jahresrückblick teilen</button>
+            <button>Share yearly recap</button>
         `;
 
         const s = p.querySelector('select');
@@ -643,12 +646,12 @@ window.setupPassportV12 = function({
             [
                 'FLYHOPGO',
                 'MY TRAVEL YEAR ' + s.value,
-                a.length + ' Flüge',
-                new Set(a.map(f => f.country.toLowerCase())).size + ' Länder',
+                a.length + ' flights',
+                new Set(a.map(f => f.country.toLowerCase())).size + ' countries',
                 a.reduce((n, f) => n + Number(f.km), 0)
-                    .toLocaleString('de-CH') + ' km',
+                    .toLocaleString('en-GB') + ' km',
                 (a.reduce((n, f) => n + Number(f.minutes), 0) / 60)
-                    .toFixed(1) + ' Stunden'
+                    .toFixed(1) + ' hours'
             ].forEach((t, i) => {
                 x.fillText(t, 540, 110 + i * 105, 1000);
             });
@@ -679,13 +682,13 @@ window.setupPassportV12 = function({
             <h3>Community</h3>
 
             <p>
-                Beiträge sind für angemeldete Mitglieder sichtbar.
-                Keine privaten Reisedokumente veröffentlichen.
+                Posts are visible to signed-in members.
+                Do not publish private travel documents.
             </p>
 
             <form>
                 <textarea name="body" required maxlength="1000"></textarea>
-                <button>Veröffentlichen</button>
+                <button>Publish</button>
             </form>
         `;
 
@@ -696,7 +699,7 @@ window.setupPassportV12 = function({
 
             if (!d?.nickname) {
                 throw Error(
-                    'Bitte zuerst einen Benutzernamen im Profil speichern.'
+                    'Please save a username in your profile first.'
                 );
             }
 
@@ -722,8 +725,8 @@ window.setupPassportV12 = function({
             const b = document.createElement('button');
 
             b.textContent = r.user_id === uid
-                ? 'Löschen'
-                : 'Melden';
+                ? 'Delete'
+                : 'Report';
 
             b.onclick = safe(async () => {
                 if (r.user_id === uid) {
@@ -738,7 +741,7 @@ window.setupPassportV12 = function({
                         post_id: r.id
                     }));
 
-                    alert('Meldung gespeichert.');
+                    alert('Report saved.');
                 }
             });
 
@@ -757,11 +760,11 @@ window.setupPassportV12 = function({
         );
 
         p.innerHTML =
-            '<h3>Rangliste</h3>' +
-            '<p>Freiwillige Teilnahme. Selbst erfasste Flüge, nicht verifiziert.</p>' +
+            '<h3>Leaderboard</h3>' +
+            '<p>Optional participation. Self-reported flights, not verified.</p>' +
 
             rows.map((r, i) =>
-                `<p>${i + 1}. ${E(r.nickname)} · ${E(r.flights)} Flüge</p>`
+                `<p>${i + 1}. ${E(r.nickname)} · ${E(r.flights)} flights</p>`
             ).join('');
     }
 
@@ -814,13 +817,16 @@ window.setupPassportV12 = function({
         };
     }
 
-    /* MOBILES MENÜ */
+    const profileTab = nav.querySelector('[data-passport-tab=profile]');
+    nav.prepend(profileTab);
+    nav.querySelector('[data-passport-tab=settings]')?.remove();
+    /* MOBILE MENU */
 
     const select = document.createElement('select');
 
     select.className = 'v12-mobile';
 
-    select.setAttribute('aria-label', 'Passport Menü');
+    select.setAttribute('aria-label', 'Passport menu');
 
     for (const b of nav.querySelectorAll('button')) {
         select.add(new Option(
@@ -869,7 +875,7 @@ window.setupPassportV12 = function({
             min-height:90px;
         }
 
-        /* Abstand der Buttons in der Reiseplanung */
+        /* Abstand der Buttons in der Trip Planner */
 
         #passportApp #v12-plan .result button {
             margin-right:12px;
@@ -903,16 +909,16 @@ window.setupPassportV12 = function({
 
     const pdf = document.createElement('button');
 
-    pdf.textContent = 'Flugbuch als PDF drucken';
+    pdf.textContent = 'Print flight log as PDF';
 
     pdf.onclick = () => {
         const w = window.open('', '_blank');
 
-        if (!w) return alert('Bitte Popups erlauben.');
+        if (!w) return alert('Please allow pop-ups.');
 
         w.document.write(
-            '<title>FlyHopGo Flugbuch</title>' +
-            '<h1>FlyHopGo Flugbuch</h1>' +
+            '<title>FlyHopGo Flight log</title>' +
+            '<h1>FlyHopGo Flight log</h1>' +
 
             flights.map(f =>
                 `<p>${E(f.date)} · ${E(f.origin)} → ${E(f.destination)}</p>`
@@ -924,6 +930,10 @@ window.setupPassportV12 = function({
     };
 
     settings.append(pdf);
+    settings.removeAttribute('data-passport-panel');
+    settings.removeAttribute('aria-labelledby');
+    settings.hidden = false;
+    q('v12-profile').append(settings);
 
     /* AYCF ABO */
 
@@ -937,7 +947,7 @@ window.setupPassportV12 = function({
     avg.textContent =
         flights.length && Number.isFinite(fee)
 
-            ? 'Durchschnitt pro Flug inkl. Abo: € ' +
+            ? 'Average per flight including subscription: € ' +
               (
                   (
                       fee +
@@ -947,16 +957,16 @@ window.setupPassportV12 = function({
                   ) / flights.length
               ).toFixed(2)
 
-            : 'Durchschnitt erst nach Eingabe der Abokosten.';
+            : 'Enter subscription costs to see the average.';
 
     abo.after(avg);
 
     const dates = document.createElement('div');
 
     dates.innerHTML =
-        field('start', 'Abo-Beginn', 'date') +
-        field('end', 'Abo-Ende', 'date') +
-        '<button type="button">Abo-Zeitraum speichern</button><p></p>';
+        field('start', 'Subscription start', 'date') +
+        field('end', 'Subscription end', 'date') +
+        '<button type="button">Save subscription period</button><p></p>';
 
     abo.after(dates);
 
@@ -969,7 +979,7 @@ window.setupPassportV12 = function({
 
     dates.querySelector('p').textContent =
         end.value
-            ? 'Verbleibende Tage: ' +
+            ? 'Days remaining: ' +
               Math.max(
                   0,
                   Math.ceil(
@@ -989,7 +999,7 @@ window.setupPassportV12 = function({
             }
         }));
 
-        alert('Gespeichert.');
+        alert('Saved.');
     });
 
     /* ROUTEN IM KONTO SPEICHERN */
@@ -1003,7 +1013,7 @@ window.setupPassportV12 = function({
             route: route.join(' → ')
         });
 
-        alert('Im Konto gespeichert.');
+        alert('Saved to your account.');
     };
 
     /* ERINNERUNGEN */
@@ -1011,7 +1021,9 @@ window.setupPassportV12 = function({
     const reminder = document.createElement('p');
 
     reminder.textContent =
-        'Erinnerungen sind im Konto sichtbar; kein Hintergrundversand.';
+        'Reminders are visible in your account; no background notifications.';
 
     root.querySelector('#v12-reminder').append(reminder);
+    const target = [...nav.querySelectorAll('[data-passport-tab]')].find(b => b.dataset.passportTab === initialTab) || profileTab;
+    target.click();
 };
