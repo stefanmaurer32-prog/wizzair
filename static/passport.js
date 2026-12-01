@@ -1638,6 +1638,51 @@ window.setupPassportV12 = function({
         const months=getPassportMonths();
         const max=Math.max(1,...months.map(m=>getStats(m).flights));
         $('extraStats').innerHTML=`<div class="grid"><p>Airports: ${places.size}</p><p>Continents: ${Object.values(continentCodes).filter(v=>v.split(' ').some(c=>visited.has(c))).length}</p><p>Longest flight: ${longest?E(longest.origin+' → '+longest.destination)+' · '+Number(longest.km||0).toLocaleString('en-GB')+' km':'–'}</p><p>Most frequent destination: ${top?E(flights.find(f=>key(f.destination)===top[0]).destination)+' ('+top[1]+')':'–'}</p></div><h4>Flights per month</h4>`+months.map(m=>`<p>${E(formatPassportMonth(m))}: ${getStats(m).flights} <progress max="${max}" value="${getStats(m).flights}"></progress></p>`).join('');
+        const shareAdvanced = document.createElement('button');
+        shareAdvanced.type = 'button';
+        shareAdvanced.textContent = '📤 Share Travel Statistics';
+        shareAdvanced.style.cssText = 'width:100%;margin:16px 0;';
+        $('extraStats').append(shareAdvanced);
+        shareAdvanced.onclick = async () => {
+            try {
+                const c = document.createElement('canvas');
+                c.width = 1080; c.height = 1350;
+                const x = c.getContext('2d');
+                x.fillStyle = '#261432'; x.fillRect(0,0,c.width,c.height);
+                x.textAlign = 'center';
+                const text = (value, px, py, size, color, maxWidth=960) => {
+                    x.font = `bold ${size}px sans-serif`; x.fillStyle = color;
+                    x.fillText(String(value),px,py,maxWidth);
+                };
+                const gold = '#eec47a', white = '#ffffff';
+                const fmt = n => Number(n).toLocaleString('en-GB',{maximumFractionDigits:1});
+                text('FLYHOPGO',540,90,64,gold);
+                text('MY TRAVEL STATISTICS',540,150,36,white);
+                const fee = user.user_metadata?.passport_abo_eur;
+                const hasFee = fee != null && fee !== '' && Number.isFinite(Number(fee)) && Number(fee)>=0;
+                const cards = [
+                    ['Flights',fmt(stats.flights)], ['Countries',fmt(stats.countryCount)],
+                    ['Airports',fmt(places.size)], ['Continents',fmt(Object.values(continentCodes).filter(v=>v.split(' ').some(c=>visited.has(c))).length)],
+                    ['Distance travelled',fmt(stats.km)+' km'], ['Flight time',fmt(stats.hours)+' h'],
+                    [hasFee?'Estimated net AYCF savings':'Fare savings (before subscription)', '€ '+fmt(stats.savings-(hasFee?Number(fee):0))]
+                ];
+                cards.forEach(([label,value],i)=>{
+                    const last=i===6, left=last?60:60+(i%2)*490, y=190+Math.floor(i/2)*140, w=last?960:470;
+                    x.fillStyle='#382449'; x.fillRect(left,y,w,120);
+                    text(value,left+w/2,y+54,42,gold,w-30);
+                    text(label,left+w/2,y+94,25,white,w-30);
+                });
+                text('Longest flight',540,805,28,gold);
+                text(longest?longest.origin+' → '+longest.destination+' · '+fmt(longest.km||0)+' km':'–',540,845,32,white);
+                text('Most frequent destination',540,905,28,gold);
+                text(top?flights.find(f=>key(f.destination)===top[0]).destination+' ('+top[1]+')':'–',540,945,32,white);
+                text('Explore more. Fly more.',540,1015,28,white);
+                const scale=5, qrSize=awardQR.length*scale;
+                drawAwardQR(x,Math.round((1080-qrSize)/2),1050,scale);
+                text('flyhopgo.com',540,1310,32,gold);
+                await shareImage(c,'flyhopgo-travel-statistics.png','My FlyHopGo Travel Statistics');
+            } catch(e) { error(e); }
+        };
         $('worldChallenge').innerHTML=`<p>${visited.size} / ${codes.length} countries (${(100*visited.size/codes.length).toFixed(1)} %)</p><progress max="${codes.length}" value="${visited.size}"></progress>`+Object.entries(continentCodes).map(([name,list])=>{const a=list.split(' '),n=a.filter(c=>visited.has(c)).length;return `<p>${name}: ${n} / ${a.length} <progress max="${a.length}" value="${n}"></progress></p>`;}).join('')+(unknown.length?`<p>Unmatched: ${E(unknown.join(', '))}</p>`:'')+'<small>195 countries; transcontinental countries are assigned to one continent.</small>';
         const abo=$('aboForm');
         const updateAbo=()=>{
