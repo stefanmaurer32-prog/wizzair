@@ -417,7 +417,11 @@ window.setupPassportV12 = function({
 
     async function profile() {
         const p = q('v12-profile');
-        const old = (await items('profile'))[0];
+        let old;
+        try { old = (await items('profile'))[0]; } catch (e) {
+            const msg = document.createElement("p"); msg.textContent = "Profile could not be loaded: " + e.message; p.prepend(msg); return;
+        }
+        if (!p.isConnected) return;
         const d = old?.data || {};
         const accountSettings = root.querySelector('#passport-panel-settings');
         if (accountSettings) accountSettings.remove();
